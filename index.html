@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="et">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>EasyJSON — Visual JSON Editor</title>
+<title>JSON Tekstiredaktor</title>
 <style>
   :root {
     --bg: #f6f8fb;
@@ -16,8 +16,6 @@
     --primary: #2563eb;
     --primary-hover: #1d4ed8;
     --primary-soft: #eff6ff;
-    --danger: #dc2626;
-    --danger-soft: #fef2f2;
     --success: #16a34a;
     --success-soft: #f0fdf4;
     --warn: #d97706;
@@ -26,16 +24,12 @@
     --obj-soft: #eef2ff;
     --arr-accent: #0d9488;
     --arr-soft: #f0fdfa;
-    --str-accent: #2563eb;
-    --num-accent: #9333ea;
-    --bool-accent: #16a34a;
-    --null-accent: #64748b;
     --radius: 10px;
-    --radius-sm: 6px;
+    --radius-sm: 7px;
     --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
-    --shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+    --shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
     --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
-    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   }
 
   * { box-sizing: border-box; }
@@ -43,7 +37,7 @@
   html, body {
     margin: 0;
     padding: 0;
-    height: 100%;
+    min-height: 100%;
     background: var(--bg);
     color: var(--text);
     font-family: var(--font);
@@ -52,16 +46,10 @@
     -webkit-font-smoothing: antialiased;
   }
 
-  button, input, select, textarea {
+  button, input, textarea {
     font-family: inherit;
     font-size: inherit;
     color: inherit;
-  }
-
-  .app {
-    display: flex;
-    flex-direction: column;
-    min-height: 100vh;
   }
 
   /* Header */
@@ -71,11 +59,11 @@
     z-index: 40;
     background: var(--surface);
     border-bottom: 1px solid var(--border);
-    padding: 10px 16px;
+    padding: 10px 14px;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     box-shadow: var(--shadow-sm);
   }
 
@@ -84,60 +72,45 @@
     align-items: center;
     gap: 8px;
     font-weight: 700;
-    font-size: 16px;
-    letter-spacing: -0.02em;
-    margin-right: 4px;
+    font-size: 15px;
+    letter-spacing: -0.01em;
   }
 
   .brand-logo {
-    width: 30px;
-    height: 30px;
-    border-radius: 8px;
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
     background: linear-gradient(135deg, #2563eb, #6366f1);
     color: #fff;
     display: grid;
     place-items: center;
     font-family: var(--mono);
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 700;
     flex-shrink: 0;
   }
 
-  .file-title-wrap {
-    display: flex;
+  .file-chip {
+    display: inline-flex;
     align-items: center;
-    gap: 6px;
-    background: var(--surface-2);
-    border: 1px solid transparent;
+    gap: 4px;
+    padding: 4px 10px;
     border-radius: var(--radius-sm);
-    padding: 4px 8px;
-    transition: border-color 0.15s, background 0.15s;
-  }
-  .file-title-wrap:focus-within {
-    background: var(--surface);
-    border-color: var(--primary);
-  }
-  .file-title-input {
-    border: none;
-    background: transparent;
+    background: var(--surface-2);
     font-weight: 600;
-    font-size: 14px;
-    width: 170px;
-    outline: none;
-  }
-  .file-ext {
-    font-size: 12px;
-    color: var(--text-muted);
-    font-family: var(--mono);
+    font-size: 13px;
+    max-width: 200px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .save-badge {
     font-size: 12px;
-    color: var(--text-muted);
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    padding: 3px 8px;
+    padding: 3px 9px;
     border-radius: 99px;
     background: var(--success-soft);
     color: var(--success);
@@ -157,12 +130,19 @@
 
   .spacer { flex: 1; }
 
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
   .btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
-    padding: 7px 12px;
+    gap: 5px;
+    padding: 7px 11px;
     border-radius: var(--radius-sm);
     border: 1px solid var(--border);
     background: var(--surface);
@@ -170,16 +150,17 @@
     font-weight: 500;
     font-size: 13px;
     cursor: pointer;
-    transition: background 0.12s, border-color 0.12s, transform 0.05s;
+    transition: background 0.12s, border-color 0.12s;
     white-space: nowrap;
   }
   .btn:hover:not(:disabled) {
     background: var(--surface-2);
     border-color: var(--border-strong);
   }
-  .btn:active:not(:disabled) { transform: translateY(1px); }
-  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-
+  .btn:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+  }
   .btn-primary {
     background: var(--primary);
     border-color: var(--primary);
@@ -189,190 +170,42 @@
     background: var(--primary-hover);
     border-color: var(--primary-hover);
   }
-
-  .btn-soft {
-    background: var(--primary-soft);
-    border-color: #bfdbfe;
-    color: var(--primary);
-  }
-  .btn-soft:hover:not(:disabled) {
-    background: #dbeafe;
-    border-color: #93c5fd;
-  }
-
-  .btn-danger-ghost {
-    border-color: transparent;
-    background: transparent;
-    color: var(--text-muted);
-    padding: 5px 7px;
-  }
-  .btn-danger-ghost:hover:not(:disabled) {
-    background: var(--danger-soft);
-    color: var(--danger);
-    border-color: transparent;
-  }
-
-  .btn-icon {
-    padding: 6px 8px;
-    min-width: 30px;
-  }
-
   .btn-sm {
-    padding: 4px 8px;
-    font-size: 12px;
+    padding: 5px 9px;
+    font-size: 12.5px;
   }
 
-  .actions-group {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    flex-wrap: wrap;
-  }
-
-  /* Main layout */
-  .workspace {
-    display: flex;
-    flex: 1;
-    min-height: 0;
-    position: relative;
-  }
-
-  /* Files Drawer */
-  .drawer-backdrop {
-    display: none;
-    position: fixed;
-    inset: 0;
-    background: rgba(15, 23, 42, 0.35);
-    z-index: 45;
-  }
-  .drawer-backdrop.open { display: block; }
-
-  .sidebar {
-    width: 280px;
-    background: var(--surface);
-    border-right: 1px solid var(--border);
+  /* Main Container */
+  .main {
+    max-width: 960px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 14px;
     display: flex;
     flex-direction: column;
-    flex-shrink: 0;
-    transition: margin-left 0.2s ease, transform 0.2s ease;
-  }
-  .sidebar.collapsed {
-    margin-left: -280px;
+    gap: 12px;
   }
 
-  @media (max-width: 900px) {
-    .sidebar {
-      position: fixed;
-      top: 0;
-      bottom: 0;
-      left: 0;
-      z-index: 50;
-      margin-left: 0 !important;
-      transform: translateX(-100%);
-      box-shadow: var(--shadow);
-    }
-    .sidebar.open-mobile {
-      transform: translateX(0);
-    }
-  }
-
-  .sidebar-header {
-    padding: 14px 14px 10px;
-    border-bottom: 1px solid var(--border);
+  .info-strip {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-  }
-  .sidebar-title {
-    font-weight: 700;
-    font-size: 13px;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: var(--text-muted);
-  }
-  .sidebar-actions {
-    padding: 10px 14px;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 6px;
-    border-bottom: 1px solid var(--border);
-  }
-
-  .file-list {
-    flex: 1;
-    overflow-y: auto;
-    padding: 10px;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-
-  .file-item {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 9px 10px;
-    border-radius: var(--radius-sm);
-    border: 1px solid transparent;
-    cursor: pointer;
-    transition: background 0.12s, border-color 0.12s;
-  }
-  .file-item:hover { background: var(--surface-2); }
-  .file-item.active {
+    padding: 9px 12px;
     background: var(--primary-soft);
-    border-color: #bfdbfe;
-  }
-  .file-item-meta {
-    flex: 1;
-    min-width: 0;
-  }
-  .file-item-name {
-    font-weight: 600;
+    border: 1px solid #bfdbfe;
+    border-radius: var(--radius);
+    color: #1e40af;
     font-size: 13px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
-  .file-item-sub {
-    font-size: 11px;
-    color: var(--text-muted);
-    margin-top: 2px;
-  }
-  .file-item-btns {
-    display: flex;
-    gap: 2px;
-    opacity: 0.7;
-  }
-  .file-item:hover .file-item-btns { opacity: 1; }
+  .info-strip strong { font-weight: 600; }
 
-  .sidebar-footer {
-    padding: 12px 14px;
-    border-top: 1px solid var(--border);
-    font-size: 11.5px;
-    color: var(--text-muted);
-    background: var(--surface-2);
-  }
-
-  /* Main content */
-  .main {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    padding: 16px;
-    max-width: 1200px;
-    width: 100%;
-    margin: 0 auto;
-    gap: 14px;
-  }
-
-  /* Mode Bar & Search */
-  .subbar {
+  .toolbar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius);
@@ -380,60 +213,19 @@
     box-shadow: var(--shadow-sm);
   }
 
-  .tabs {
-    display: inline-flex;
-    background: var(--surface-2);
-    padding: 3px;
-    border-radius: 8px;
-    gap: 2px;
-  }
-  .tab {
-    border: none;
-    background: transparent;
-    padding: 6px 12px;
-    border-radius: 6px;
-    font-weight: 600;
-    font-size: 13px;
-    color: var(--text-muted);
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    transition: background 0.12s, color 0.12s, box-shadow 0.12s;
-  }
-  .tab:hover { color: var(--text); }
-  .tab.active {
-    background: var(--surface);
-    color: var(--primary);
-    box-shadow: var(--shadow-sm);
-  }
-  .tab-count {
-    font-size: 11px;
-    padding: 1px 6px;
-    border-radius: 99px;
-    background: var(--surface-2);
-    color: var(--text-muted);
-  }
-  .tab.active .tab-count {
-    background: var(--primary-soft);
-    color: var(--primary);
-  }
-
   .search-wrap {
     flex: 1;
-    min-width: 180px;
-    max-width: 340px;
+    min-width: 190px;
     position: relative;
   }
   .search-input {
     width: 100%;
-    padding: 7px 30px 7px 32px;
+    padding: 7px 28px 7px 30px;
     border-radius: var(--radius-sm);
     border: 1px solid var(--border);
     background: var(--bg);
-    font-size: 13px;
+    font-size: 14px;
     outline: none;
-    transition: border-color 0.15s, background 0.15s;
   }
   .search-input:focus {
     background: var(--surface);
@@ -441,12 +233,12 @@
   }
   .search-icon {
     position: absolute;
-    left: 10px;
+    left: 9px;
     top: 50%;
     transform: translateY(-50%);
+    font-size: 13px;
     color: var(--text-muted);
     pointer-events: none;
-    font-size: 13px;
   }
   .search-clear {
     position: absolute;
@@ -458,86 +250,102 @@
     color: var(--text-muted);
     cursor: pointer;
     padding: 2px 5px;
-    border-radius: 4px;
     display: none;
   }
   .search-clear.visible { display: block; }
-  .search-clear:hover { background: var(--surface-2); color: var(--text); }
 
-  /* Tree View */
-  .editor-surface {
-    flex: 1;
+  .toggle-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--text-muted);
+    cursor: pointer;
+    user-select: none;
+    padding: 4px 6px;
+  }
+  .toggle-label input {
+    accent-color: var(--primary);
+    width: 15px;
+    height: 15px;
+    cursor: pointer;
+  }
+
+  /* Tree Cards */
+  .tree-root {
     display: flex;
     flex-direction: column;
     gap: 10px;
   }
 
-  .tree-card {
+  .card {
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius);
     box-shadow: var(--shadow-sm);
     overflow: hidden;
   }
+  .card.is-object { border-left: 4px solid var(--obj-accent); }
+  .card.is-array { border-left: 4px solid var(--arr-accent); }
 
-  .tree-card.type-object {
-    border-left: 4px solid var(--obj-accent);
-  }
-  .tree-card.type-array {
-    border-left: 4px solid var(--arr-accent);
-  }
-
-  .tree-card-header {
+  .card-header {
     display: flex;
     align-items: center;
-    flex-wrap: wrap;
     gap: 8px;
-    padding: 10px 12px;
-    background: #fafcff;
+    padding: 9px 12px;
+    cursor: pointer;
+    user-select: none;
     border-bottom: 1px solid transparent;
   }
-  .tree-card.expanded > .tree-card-header {
+  .card.expanded > .card-header {
     border-bottom-color: var(--border);
   }
-  .tree-card.type-object > .tree-card-header {
-    background: linear-gradient(90deg, var(--obj-soft) 0%, #ffffff 35%);
+  .card.is-object > .card-header {
+    background: linear-gradient(90deg, var(--obj-soft) 0%, #ffffff 42%);
   }
-  .tree-card.type-array > .tree-card-header {
-    background: linear-gradient(90deg, var(--arr-soft) 0%, #ffffff 35%);
+  .card.is-array > .card-header {
+    background: linear-gradient(90deg, var(--arr-soft) 0%, #ffffff 42%);
   }
 
-  .collapse-btn {
-    width: 24px;
-    height: 24px;
+  .chevron {
+    width: 22px;
+    height: 22px;
     border-radius: 6px;
     border: 1px solid var(--border);
     background: var(--surface);
     display: grid;
     place-items: center;
-    cursor: pointer;
     color: var(--text-muted);
+    font-size: 12px;
     flex-shrink: 0;
-    transition: transform 0.15s, background 0.12s;
+    transition: transform 0.15s;
   }
-  .collapse-btn:hover { background: var(--surface-2); color: var(--text); }
-  .tree-card.expanded > .tree-card-header .collapse-btn {
+  .card.expanded > .card-header .chevron {
     transform: rotate(90deg);
   }
 
-  .type-pill {
-    font-size: 11px;
+  .card-title {
     font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
+    font-size: 13.5px;
+    color: var(--text);
+    word-break: break-word;
+  }
+
+  .index-pill {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--arr-accent);
+    background: var(--arr-soft);
+    border: 1px solid #99f6e4;
     padding: 2px 7px;
-    border-radius: 99px;
+    border-radius: 6px;
     flex-shrink: 0;
   }
-  .pill-object { background: var(--obj-soft); color: var(--obj-accent); }
-  .pill-array { background: var(--arr-soft); color: var(--arr-accent); }
 
-  .count-badge {
-    font-size: 12px;
+  .count-pill {
+    margin-left: auto;
+    font-size: 11.5px;
     color: var(--text-muted);
     background: var(--surface-2);
     padding: 2px 8px;
@@ -545,348 +353,131 @@
     white-space: nowrap;
   }
 
-  .tree-children {
-    padding: 10px 12px 12px 16px;
+  .card-body {
+    padding: 10px 12px 12px 14px;
     display: flex;
     flex-direction: column;
     gap: 8px;
   }
-  .tree-card:not(.expanded) > .tree-children {
+  .card:not(.expanded) > .card-body {
     display: none;
   }
 
+  /* Field Rows */
   .field-row {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
-    padding: 8px 10px;
+    display: grid;
+    grid-template-columns: minmax(120px, 230px) 1fr;
+    align-items: start;
+    gap: 10px;
+    padding: 9px 10px;
     background: var(--bg);
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
     transition: border-color 0.12s, background 0.12s;
   }
-  .field-row:hover {
-    border-color: var(--border-strong);
+  .field-row.modified {
+    border-color: #93c5fd;
+    background: #f8fbff;
   }
-  .field-row.search-hit, .tree-card.search-hit > .tree-card-header {
-    background: #fef9c3 !important;
+  .field-row.search-hit {
+    background: #fef9c3;
     border-color: #facc15;
   }
+  .field-row.readonly-row {
+    background: #f8fafc;
+    border-style: dashed;
+    opacity: 0.78;
+    padding: 6px 10px;
+  }
 
-  .key-input {
+  .field-key {
     font-weight: 600;
     font-size: 13px;
-    padding: 5px 8px;
-    border-radius: 6px;
-    border: 1px solid transparent;
-    background: transparent;
-    min-width: 120px;
-    max-width: 220px;
-    outline: none;
-    transition: border-color 0.12s, background 0.12s;
-  }
-  .key-input:hover {
-    background: var(--surface);
-    border-color: var(--border);
-  }
-  .key-input:focus {
-    background: var(--surface);
-    border-color: var(--primary);
-  }
-
-  .index-badge {
-    font-family: var(--mono);
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--arr-accent);
-    background: var(--arr-soft);
-    border: 1px solid #99f6e4;
-    padding: 3px 8px;
-    border-radius: 6px;
-    flex-shrink: 0;
-  }
-
-  .val-wrap {
-    flex: 1;
-    min-width: 160px;
+    color: var(--text);
+    padding-top: 6px;
+    word-break: break-word;
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
+  }
+  .readonly-row .field-key {
+    padding-top: 2px;
+    color: var(--text-muted);
+    font-weight: 500;
   }
 
-  .val-input {
+  .mod-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--primary);
+    flex-shrink: 0;
+    display: none;
+  }
+  .field-row.modified .mod-dot { display: inline-block; }
+
+  .field-control {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .text-editor {
     width: 100%;
-    padding: 6px 10px;
+    min-height: 36px;
+    padding: 7px 10px;
     border-radius: 6px;
-    border: 1px solid var(--border);
+    border: 1px solid var(--border-strong);
     background: var(--surface);
-    font-size: 13.5px;
+    font-size: 14px;
+    line-height: 1.45;
+    resize: none;
+    overflow: hidden;
     outline: none;
     transition: border-color 0.12s, box-shadow 0.12s;
   }
-  .val-input:focus {
+  .text-editor:focus {
     border-color: var(--primary);
     box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
   }
-  .val-input.type-number {
+
+  .revert-btn {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-muted);
+    border-radius: 6px;
+    padding: 6px 8px;
+    cursor: pointer;
+    font-size: 13px;
+    flex-shrink: 0;
+    display: none;
+  }
+  .field-row.modified .revert-btn { display: inline-flex; }
+  .revert-btn:hover {
+    background: var(--warn-soft);
+    border-color: #fcd34d;
+    color: var(--warn);
+  }
+
+  .locked-value {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 9px;
+    border-radius: 6px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
     font-family: var(--mono);
-    color: var(--num-accent);
-    max-width: 200px;
-  }
-
-  .bool-toggle {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    cursor: pointer;
-    user-select: none;
-    padding: 4px 10px 4px 6px;
-    border-radius: 99px;
-    border: 1px solid var(--border);
-    background: var(--surface);
-    font-weight: 600;
     font-size: 12.5px;
-  }
-  .bool-toggle.is-true {
-    background: var(--success-soft);
-    border-color: #bbf7d0;
-    color: var(--success);
-  }
-  .bool-toggle.is-false {
-    background: var(--surface-2);
-    border-color: var(--border-strong);
     color: var(--text-muted);
   }
-  .bool-switch {
-    width: 32px;
-    height: 18px;
-    border-radius: 99px;
-    background: #cbd5e1;
-    position: relative;
-    transition: background 0.15s;
-  }
-  .bool-toggle.is-true .bool-switch { background: var(--success); }
-  .bool-knob {
-    width: 14px;
-    height: 14px;
-    border-radius: 50%;
-    background: #fff;
-    position: absolute;
-    top: 2px;
-    left: 2px;
-    transition: transform 0.15s;
-    box-shadow: 0 1px 2px rgba(0,0,0,0.2);
-  }
-  .bool-toggle.is-true .bool-knob { transform: translateX(14px); }
 
-  .null-chip {
-    display: inline-flex;
-    align-items: center;
-    padding: 4px 10px;
-    border-radius: 6px;
-    background: var(--surface-2);
-    color: var(--text-muted);
-    font-style: italic;
-    font-size: 12.5px;
-    border: 1px dashed var(--border-strong);
-  }
-
-  .type-select {
-    padding: 5px 8px;
-    border-radius: 6px;
-    border: 1px solid var(--border);
-    background: var(--surface);
-    font-size: 12px;
-    color: var(--text-muted);
-    cursor: pointer;
-    outline: none;
-  }
-  .type-select:hover, .type-select:focus {
-    border-color: var(--border-strong);
-    color: var(--text);
-  }
-
-  .row-controls {
-    display: inline-flex;
-    align-items: center;
-    gap: 2px;
-    margin-left: auto;
-  }
-
-  .add-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    padding-top: 4px;
-  }
-
-  .empty-state {
+  .empty-note {
     padding: 16px;
     text-align: center;
     color: var(--text-muted);
     font-size: 13px;
-    border: 1px dashed var(--border-strong);
-    border-radius: var(--radius-sm);
-    background: var(--bg);
-  }
-
-  /* Table View */
-  .table-panel {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow-sm);
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-  }
-
-  .table-toolbar {
-    padding: 12px 14px;
-    border-bottom: 1px solid var(--border);
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px;
-    background: #fafcff;
-  }
-
-  .table-pills {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-  .table-pill {
-    padding: 5px 11px;
-    border-radius: 99px;
-    border: 1px solid var(--border);
-    background: var(--surface);
-    font-size: 12.5px;
-    font-weight: 600;
-    cursor: pointer;
-    color: var(--text-muted);
-  }
-  .table-pill.active {
-    background: var(--arr-soft);
-    border-color: #5eead4;
-    color: var(--arr-accent);
-  }
-
-  .table-scroll {
-    overflow-x: auto;
-    width: 100%;
-  }
-
-  table.data-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 13px;
-  }
-  table.data-table th {
-    text-align: left;
-    padding: 10px 10px;
-    background: var(--surface-2);
-    border-bottom: 1px solid var(--border);
-    border-right: 1px solid var(--border);
-    font-weight: 600;
-    color: var(--text);
-    white-space: nowrap;
-  }
-  table.data-table th:last-child, table.data-table td:last-child {
-    border-right: none;
-  }
-  table.data-table td {
-    padding: 6px 8px;
-    border-bottom: 1px solid var(--border);
-    border-right: 1px solid var(--border);
-    vertical-align: middle;
-  }
-  table.data-table tr:hover td {
-    background: #f8fafc;
-  }
-  .cell-input {
-    width: 100%;
-    min-width: 110px;
-    padding: 5px 7px;
-    border: 1px solid transparent;
-    border-radius: 5px;
-    background: transparent;
-    outline: none;
-  }
-  .cell-input:hover {
-    background: var(--surface);
-    border-color: var(--border);
-  }
-  .cell-input:focus {
-    background: var(--surface);
-    border-color: var(--primary);
-  }
-  .cell-nested-btn {
-    font-size: 12px;
-    padding: 4px 8px;
-    border-radius: 5px;
-    border: 1px solid var(--border);
-    background: var(--obj-soft);
-    color: var(--obj-accent);
-    cursor: pointer;
-    white-space: nowrap;
-    font-weight: 500;
-  }
-  .cell-nested-btn:hover { background: #e0e7ff; }
-
-  /* Raw JSON View */
-  .raw-panel {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow-sm);
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-  }
-  .raw-toolbar {
-    padding: 10px 14px;
-    border-bottom: 1px solid var(--border);
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    background: #fafcff;
-  }
-  .raw-status {
-    font-size: 12.5px;
-    font-weight: 600;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .raw-status.ok { color: var(--success); }
-  .raw-status.err { color: var(--danger); }
-
-  .raw-error-banner {
-    padding: 10px 14px;
-    background: var(--danger-soft);
-    border-bottom: 1px solid #fecaca;
-    color: #991b1b;
-    font-size: 13px;
-    display: none;
-  }
-  .raw-error-banner.visible { display: block; }
-
-  .raw-textarea {
-    width: 100%;
-    min-height: 460px;
-    padding: 14px;
-    border: none;
-    outline: none;
-    resize: vertical;
-    font-family: var(--mono);
-    font-size: 13px;
-    line-height: 1.55;
-    tab-size: 2;
-    background: #fcfdff;
   }
 
   /* Drop Overlay */
@@ -904,12 +495,12 @@
   .drop-box {
     background: var(--surface);
     border: 3px dashed var(--primary);
-    border-radius: 16px;
-    padding: 36px 48px;
+    border-radius: 14px;
+    padding: 32px 42px;
     text-align: center;
     box-shadow: var(--shadow);
   }
-  .drop-box h2 { margin: 0 0 6px; font-size: 20px; color: var(--primary); }
+  .drop-box h2 { margin: 0 0 6px; color: var(--primary); font-size: 19px; }
   .drop-box p { margin: 0; color: var(--text-muted); }
 
   /* Modal */
@@ -926,36 +517,36 @@
   .modal {
     background: var(--surface);
     border-radius: 12px;
-    max-width: 520px;
+    max-width: 500px;
     width: 100%;
-    box-shadow: 0 20px 45px rgba(15, 23, 42, 0.2);
+    box-shadow: var(--shadow);
     overflow: hidden;
   }
   .modal-header {
-    padding: 14px 18px;
+    padding: 13px 16px;
     border-bottom: 1px solid var(--border);
     display: flex;
     align-items: center;
     justify-content: space-between;
   }
-  .modal-header h3 { margin: 0; font-size: 16px; }
+  .modal-header h3 { margin: 0; font-size: 15.5px; }
   .modal-body {
-    padding: 16px 18px;
+    padding: 14px 16px;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 10px;
   }
   .modal-footer {
-    padding: 12px 18px;
+    padding: 11px 16px;
     border-top: 1px solid var(--border);
     background: var(--surface-2);
     display: flex;
     justify-content: flex-end;
     gap: 8px;
   }
-
   .share-url-box {
     width: 100%;
+    min-height: 84px;
     padding: 10px;
     border-radius: var(--radius-sm);
     border: 1px solid var(--border);
@@ -963,34 +554,24 @@
     font-family: var(--mono);
     font-size: 12px;
     word-break: break-all;
-    max-height: 110px;
-    overflow-y: auto;
     resize: none;
-  }
-
-  .form-label {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-    font-weight: 600;
-    font-size: 13px;
   }
 
   /* Toast */
   .toast {
     position: fixed;
-    bottom: 20px;
-    right: 20px;
+    bottom: 18px;
+    right: 18px;
     z-index: 100;
     background: #0f172a;
     color: #fff;
-    padding: 10px 16px;
+    padding: 10px 15px;
     border-radius: 8px;
     font-size: 13px;
     font-weight: 500;
     box-shadow: var(--shadow);
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(8px);
     pointer-events: none;
     transition: opacity 0.18s, transform 0.18s;
   }
@@ -1001,167 +582,98 @@
 
   .hidden { display: none !important; }
 
-  @media (max-width: 640px) {
+  @media (max-width: 680px) {
     .topbar { padding: 8px 10px; gap: 6px; }
-    .file-title-input { width: 120px; }
     .main { padding: 10px; }
     .hide-xs { display: none; }
-    .tree-children { padding: 8px 8px 10px 10px; }
-    .key-input { min-width: 90px; max-width: 150px; }
+    .card-body { padding: 8px 8px 10px 10px; }
+    .field-row {
+      grid-template-columns: 1fr;
+      gap: 5px;
+    }
+    .field-key { padding-top: 0; }
+    /* Prevent iOS Safari zoom on input focus */
+    .text-editor, .search-input { font-size: 16px; }
   }
 </style>
 </head>
 <body>
-<div class="app">
-  <!-- Top Bar -->
-  <header class="topbar">
-    <button class="btn btn-icon" id="toggleFilesBtn" title="Saved Files Drawer">☰ <span class="hide-xs">Files</span></button>
-    <div class="brand">
-      <div class="brand-logo">{ }</div>
-      <span class="hide-xs">EasyJSON</span>
-    </div>
 
-    <div class="file-title-wrap" title="Click to rename file">
-      <input type="text" id="fileNameInput" class="file-title-input" value="bakery-menu" aria-label="File name">
-      <span class="file-ext">.json</span>
-    </div>
-
-    <span class="save-badge" id="saveBadge" title="Automatically saved in your browser's localStorage">
-      <span class="save-dot"></span>
-      <span id="saveText">Saved</span>
-    </span>
-
-    <div class="spacer"></div>
-
-    <div class="actions-group">
-      <button class="btn btn-icon" id="undoBtn" title="Undo (Ctrl+Z)" disabled>↶</button>
-      <button class="btn btn-icon" id="redoBtn" title="Redo (Ctrl+Y)" disabled>↷</button>
-      <button class="btn" id="uploadBtn" title="Open a .json file from your device">⬆ <span class="hide-xs">Open</span></button>
-      <input type="file" id="fileInput" accept=".json,application/json,text/plain" class="hidden">
-      <button class="btn" id="copyJsonBtn" title="Copy formatted JSON">📋 <span class="hide-xs">Copy</span></button>
-      <button class="btn" id="downloadBtn" title="Download .json file">⬇ <span class="hide-xs">Download</span></button>
-      <button class="btn btn-primary" id="shareBtn" title="Create a shareable link containing this JSON">🔗 Share Link</button>
-    </div>
-  </header>
-
-  <div class="workspace">
-    <div class="drawer-backdrop" id="drawerBackdrop"></div>
-
-    <!-- Saved Files Sidebar -->
-    <aside class="sidebar" id="sidebar">
-      <div class="sidebar-header">
-        <span class="sidebar-title">Saved in Browser</span>
-        <button class="btn btn-sm btn-icon" id="closeSidebarBtn" title="Close drawer">✕</button>
-      </div>
-      <div class="sidebar-actions">
-        <button class="btn btn-soft btn-sm" id="newBlankBtn">+ New Blank</button>
-        <button class="btn btn-sm" id="newSampleBtn">✨ Load Sample</button>
-      </div>
-      <div class="file-list" id="fileList"></div>
-      <div class="sidebar-footer">
-        Files are stored privately in this browser's <strong>localStorage</strong>. Drag &amp; drop any <code>.json</code> file anywhere to import it.
-      </div>
-    </aside>
-
-    <!-- Main Editor Area -->
-    <main class="main">
-      <!-- Mode & Search Bar -->
-      <div class="subbar">
-        <div class="tabs" role="tablist">
-          <button class="tab active" data-view="tree" role="tab">🌳 Tree View</button>
-          <button class="tab" data-view="table" role="tab">📊 Table View <span class="tab-count" id="tableCountBadge">0</span></button>
-          <button class="tab" data-view="raw" role="tab">{ } Raw JSON</button>
-        </div>
-
-        <div class="search-wrap" id="searchWrap">
-          <span class="search-icon">🔍</span>
-          <input type="text" id="searchInput" class="search-input" placeholder="Search fields or values...">
-          <button class="search-clear" id="searchClearBtn" title="Clear search">✕</button>
-        </div>
-
-        <div class="actions-group" id="treeTools">
-          <button class="btn btn-sm" id="expandAllBtn">Expand All</button>
-          <button class="btn btn-sm" id="collapseAllBtn">Collapse All</button>
-        </div>
-      </div>
-
-      <!-- Tree View Container -->
-      <section id="treeView" class="editor-surface"></section>
-
-      <!-- Table View Container -->
-      <section id="tableView" class="editor-surface hidden"></section>
-
-      <!-- Raw JSON Container -->
-      <section id="rawView" class="editor-surface hidden">
-        <div class="raw-panel">
-          <div class="raw-toolbar">
-            <span class="raw-status ok" id="rawStatus">✓ Valid JSON</span>
-            <div class="spacer"></div>
-            <button class="btn btn-sm" id="prettifyBtn">Prettify</button>
-            <button class="btn btn-sm" id="minifyBtn">Minify</button>
-          </div>
-          <div class="raw-error-banner" id="rawErrorBanner"></div>
-          <textarea id="rawTextarea" class="raw-textarea" spellcheck="false" aria-label="Raw JSON editor"></textarea>
-        </div>
-      </section>
-    </main>
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-logo">Aa</div>
+    <span class="hide-xs">JSON Tekstid</span>
   </div>
-</div>
+
+  <span class="file-chip" id="fileNameChip" title="Aktiivne fail">naidis.json</span>
+
+  <span class="save-badge" id="saveBadge" title="Muudatused salvestatakse automaatselt sellesse brauserisse">
+    <span class="save-dot"></span>
+    <span id="saveText">Salvestatud</span>
+  </span>
+
+  <div class="spacer"></div>
+
+  <div class="actions">
+    <button class="btn" id="undoBtn" title="Võta viimane muudatus tagasi" disabled>↶ <span class="hide-xs">Tagasi</span></button>
+    <button class="btn" id="openBtn" title="Ava .json fail seadmest">⬆ <span class="hide-xs">Ava JSON</span></button>
+    <input type="file" id="fileInput" accept=".json,application/json,text/plain" class="hidden">
+    <button class="btn" id="copyBtn" title="Kopeeri JSON lõikelauale">📋 <span class="hide-xs">Kopeeri</span></button>
+    <button class="btn" id="downloadBtn" title="Laadi muudetud .json fail alla">⬇ <span class="hide-xs">Laadi alla</span></button>
+    <button class="btn btn-primary" id="shareBtn" title="Loo jagatav link">🔗 Jaga linki</button>
+  </div>
+</header>
+
+<main class="main">
+  <div class="info-strip">
+    <span>🔒 <strong>Struktuur on lukustatud</strong> — muuta saab ainult tekstivälju.</span>
+    <span id="changesSummary">Muudatusi pole</span>
+  </div>
+
+  <div class="toolbar">
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="searchInput" class="search-input" placeholder="Otsi võtit või teksti...">
+      <button class="search-clear" id="searchClearBtn" title="Tühjenda otsing">✕</button>
+    </div>
+
+    <label class="toggle-label" title="Peida numbrid, jah/ei väärtused ja tühjad väljad">
+      <input type="checkbox" id="textsOnlyToggle">
+      <span>Ainult tekstid</span>
+    </label>
+
+    <button class="btn btn-sm" id="expandAllBtn">Ava kõik</button>
+    <button class="btn btn-sm" id="collapseAllBtn">Sulge kõik</button>
+  </div>
+
+  <section id="treeRoot" class="tree-root"></section>
+</main>
 
 <!-- Drag & Drop Overlay -->
 <div class="drop-overlay" id="dropOverlay">
   <div class="drop-box">
-    <h2>Drop your .json file here</h2>
-    <p>It will open immediately and save to your browser's local storage.</p>
+    <h2>Lohista .json fail siia</h2>
+    <p>Fail avaneb kohe ja salvestub brauserisse.</p>
   </div>
 </div>
 
 <!-- Share Link Modal -->
 <div class="modal-backdrop" id="shareModal">
-  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="shareModalTitle">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
     <div class="modal-header">
-      <h3 id="shareModalTitle">Share via Link</h3>
-      <button class="btn btn-sm btn-icon" id="closeShareModal">✕</button>
+      <h3 id="shareTitle">Jaga linki</h3>
+      <button class="btn btn-sm" id="closeShareX">✕</button>
     </div>
     <div class="modal-body">
       <p style="margin:0;color:var(--text-muted);font-size:13px;">
-        Anyone with this link can view and edit a copy of this JSON file. The data is compressed right inside the link—no server or account needed.
+        Kõik, kes selle lingi avavad, näevad faili ja saavad muuta ainult selle tekste. Andmed on pakitud otse lingi sisse.
       </p>
       <textarea id="shareUrlBox" class="share-url-box" readonly></textarea>
       <div id="shareMeta" style="font-size:12px;color:var(--text-muted);"></div>
     </div>
     <div class="modal-footer">
-      <button class="btn" id="closeShareModalBtn">Close</button>
-      <button class="btn btn-primary" id="copyShareUrlBtn">📋 Copy Share Link</button>
-    </div>
-  </div>
-</div>
-
-<!-- Add Column Modal (Table View) -->
-<div class="modal-backdrop" id="colModal">
-  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="colModalTitle">
-    <div class="modal-header">
-      <h3 id="colModalTitle">Add New Column</h3>
-      <button class="btn btn-sm btn-icon" id="closeColModal">✕</button>
-    </div>
-    <div class="modal-body">
-      <label class="form-label">
-        Column Name
-        <input type="text" id="newColName" class="val-input" placeholder="e.g. calories or inStock">
-      </label>
-      <label class="form-label">
-        Default Value Type
-        <select id="newColType" class="val-input">
-          <option value="string">Text (empty)</option>
-          <option value="number">Number (0)</option>
-          <option value="boolean">Yes / No (No)</option>
-          <option value="null">Empty (null)</option>
-        </select>
-      </label>
-    </div>
-    <div class="modal-footer">
-      <button class="btn" id="cancelColBtn">Cancel</button>
-      <button class="btn btn-primary" id="confirmColBtn">Add Column</button>
+      <button class="btn" id="closeShareBtn">Sulge</button>
+      <button class="btn btn-primary" id="copyShareUrlBtn">📋 Kopeeri link</button>
     </div>
   </div>
 </div>
@@ -1172,154 +684,105 @@
 (() => {
   'use strict';
 
-  const STORAGE_KEY = 'easyjson_v1_store';
+  const STORAGE_KEY = 'lihtne_json_tekstiredaktor_v1';
 
   const SAMPLE_DATA = {
-    shopName: "Sunrise Corner Bakery",
-    isOpenToday: true,
-    openingHours: {
-      weekdays: "07:30 - 18:00",
-      saturday: "08:00 - 16:00",
-      sunday: "Closed"
+    leht: {
+      pealkiri: "Tere tulemast!",
+      alapealkiri: "Siin saad turvaliselt muuta ainult tekste.",
+      nupp: "Alusta"
     },
-    contact: {
-      phone: "+372 5550 1234",
-      email: "hello@sunrisebakery.example",
-      deliveryAvailable: true,
-      freeDeliveryMinEur: 25
+    kontakt: {
+      telefon: "+372 5550 1234",
+      epost: "info@naidis.ee",
+      aadress: "Kesk tn 1, Kärdla",
+      aktiivne: true
     },
-    menuItems: [
-      { id: 1, name: "Cardamom Bun", category: "Pastry", priceEur: 3.2, available: true, vegan: false },
-      { id: 2, name: "Country Sourdough Loaf", category: "Bread", priceEur: 5.5, available: true, vegan: true },
-      { id: 3, name: "Rye Seed Bread", category: "Bread", priceEur: 4.8, available: true, vegan: true },
-      { id: 4, name: "Cinnamon Babka Slice", category: "Pastry", priceEur: 3.9, available: false, vegan: false }
-    ],
-    upcomingWorkshops: [
-      { title: "Sourdough Basics", date: "2026-12-06", spotsLeft: 4, beginnerFriendly: true },
-      { title: "Holiday Gingerbread House", date: "2026-12-13", spotsLeft: 8, beginnerFriendly: true }
+    teenused: [
+      { id: 1, nimi: "Kiirteenus", kirjeldus: "Valmib samal päeval.", hindEur: 15 },
+      { id: 2, nimi: "Tavateenus", kirjeldus: "Valmib 2–3 tööpäeva jooksul.", hindEur: 9 }
     ]
   };
 
-  // App state
-  let store = { files: [], activeId: null };
-  let currentView = 'tree'; // 'tree' | 'table' | 'raw'
-  let searchQuery = '';
-  let collapsedPaths = new Set();
-  let activeTablePath = null;
-  let undoStack = [];
-  let redoStack = [];
-  let saveTimer = null;
-  let rawHasError = false;
+  let state = {
+    name: 'naidis',
+    data: null,
+    originalData: null,
+    updatedAt: Date.now()
+  };
 
-  // DOM helpers
+  let searchQuery = '';
+  let textsOnly = false;
+  let collapsedPaths = new Set();
+  let undoStack = [];
+  let saveTimer = null;
+
   const $ = (id) => document.getElementById(id);
 
   const el = {
-    sidebar: $('sidebar'),
-    drawerBackdrop: $('drawerBackdrop'),
-    toggleFilesBtn: $('toggleFilesBtn'),
-    closeSidebarBtn: $('closeSidebarBtn'),
-    fileList: $('fileList'),
-    fileNameInput: $('fileNameInput'),
+    fileNameChip: $('fileNameChip'),
     saveBadge: $('saveBadge'),
     saveText: $('saveText'),
     undoBtn: $('undoBtn'),
-    redoBtn: $('redoBtn'),
-    uploadBtn: $('uploadBtn'),
+    openBtn: $('openBtn'),
     fileInput: $('fileInput'),
-    copyJsonBtn: $('copyJsonBtn'),
+    copyBtn: $('copyBtn'),
     downloadBtn: $('downloadBtn'),
     shareBtn: $('shareBtn'),
-    newBlankBtn: $('newBlankBtn'),
-    newSampleBtn: $('newSampleBtn'),
-    searchWrap: $('searchWrap'),
+    changesSummary: $('changesSummary'),
     searchInput: $('searchInput'),
     searchClearBtn: $('searchClearBtn'),
-    treeTools: $('treeTools'),
+    textsOnlyToggle: $('textsOnlyToggle'),
     expandAllBtn: $('expandAllBtn'),
     collapseAllBtn: $('collapseAllBtn'),
-    tableCountBadge: $('tableCountBadge'),
-    treeView: $('treeView'),
-    tableView: $('tableView'),
-    rawView: $('rawView'),
-    rawTextarea: $('rawTextarea'),
-    rawStatus: $('rawStatus'),
-    rawErrorBanner: $('rawErrorBanner'),
-    prettifyBtn: $('prettifyBtn'),
-    minifyBtn: $('minifyBtn'),
+    treeRoot: $('treeRoot'),
     dropOverlay: $('dropOverlay'),
     shareModal: $('shareModal'),
     shareUrlBox: $('shareUrlBox'),
     shareMeta: $('shareMeta'),
-    closeShareModal: $('closeShareModal'),
-    closeShareModalBtn: $('closeShareModalBtn'),
+    closeShareX: $('closeShareX'),
+    closeShareBtn: $('closeShareBtn'),
     copyShareUrlBtn: $('copyShareUrlBtn'),
-    colModal: $('colModal'),
-    newColName: $('newColName'),
-    newColType: $('newColType'),
-    closeColModal: $('closeColModal'),
-    cancelColBtn: $('cancelColBtn'),
-    confirmColBtn: $('confirmColBtn'),
     toast: $('toast')
   };
 
-  // Utilities
-  function uid() {
-    return 'f_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+  function deepClone(v) {
+    return JSON.parse(JSON.stringify(v));
   }
 
-  function deepClone(val) {
-    return JSON.parse(JSON.stringify(val));
+  function sanitizeName(name) {
+    const clean = String(name || 'fail').replace(/\.json$/i, '').replace(/[^\w\säöüõÄÖÜÕ\-]/g, '').trim();
+    return clean || 'fail';
   }
 
-  function getType(val) {
-    if (val === null) return 'null';
-    if (Array.isArray(val)) return 'array';
-    return typeof val; // 'string' | 'number' | 'boolean' | 'object'
+  function pathKey(path) {
+    return JSON.stringify(path);
   }
 
-  function defaultValueForType(type) {
-    switch (type) {
-      case 'string': return '';
-      case 'number': return 0;
-      case 'boolean': return false;
-      case 'null': return null;
-      case 'object': return {};
-      case 'array': return [];
-      default: return '';
+  function getByPath(root, path) {
+    let cur = root;
+    for (const seg of path) {
+      if (cur === null || cur === undefined) return undefined;
+      cur = cur[seg];
     }
+    return cur;
   }
 
-  function convertValueToType(val, targetType) {
-    const cur = getType(val);
-    if (cur === targetType) return val;
-    if (targetType === 'string') {
-      if (val === null) return '';
-      if (typeof val === 'object') return JSON.stringify(val);
-      return String(val);
+  function setByPath(root, path, val) {
+    if (path.length === 0) {
+      state.data = val;
+      return;
     }
-    if (targetType === 'number') {
-      const n = Number(val);
-      return Number.isFinite(n) ? n : 0;
+    const parent = getByPath(root, path.slice(0, -1));
+    parent[path[path.length - 1]] = val;
+  }
+
+  function formatTime(ts) {
+    try {
+      return new Date(ts).toLocaleTimeString('et-EE', { hour: '2-digit', minute: '2-digit' });
+    } catch {
+      return '';
     }
-    if (targetType === 'boolean') {
-      if (typeof val === 'string') return val.toLowerCase() === 'true' || val.toLowerCase() === 'yes' || val === '1';
-      return Boolean(val);
-    }
-    if (targetType === 'null') return null;
-    if (targetType === 'object') {
-      if (Array.isArray(val)) {
-        const obj = {};
-        val.forEach((item, i) => { obj['item' + (i + 1)] = item; });
-        return obj;
-      }
-      return val !== null && val !== '' ? { value: val } : {};
-    }
-    if (targetType === 'array') {
-      if (val && typeof val === 'object') return Object.values(val);
-      return val !== null && val !== '' ? [val] : [];
-    }
-    return '';
   }
 
   let toastTimer = null;
@@ -1327,1015 +790,415 @@
     el.toast.textContent = msg;
     el.toast.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.toast.classList.remove('show'), 2600);
+    toastTimer = setTimeout(() => el.toast.classList.remove('show'), 2500);
   }
 
-  function formatTime(ts) {
-    try {
-      return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-    } catch {
-      return 'now';
-    }
-  }
-
-  function sanitizeFilename(name) {
-    const clean = (name || 'untitled').replace(/\.json$/i, '').replace(/[^\w\s-]/g, '').trim();
-    return clean || 'untitled';
-  }
-
-  // Storage management
-  function loadStore() {
+  // Storage
+  function loadFromStorage() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (parsed && Array.isArray(parsed.files) && parsed.files.length > 0) {
-          store = parsed;
-          if (!store.files.some(f => f.id === store.activeId)) {
-            store.activeId = store.files[0].id;
-          }
+        if (parsed && Object.prototype.hasOwnProperty.call(parsed, 'data')) {
+          state = {
+            name: sanitizeName(parsed.name || 'fail'),
+            data: parsed.data,
+            originalData: Object.prototype.hasOwnProperty.call(parsed, 'originalData')
+              ? parsed.originalData
+              : deepClone(parsed.data),
+            updatedAt: parsed.updatedAt || Date.now()
+          };
           return;
         }
       }
     } catch (e) {
-      console.warn('Could not read localStorage:', e);
+      console.warn('localStorage lugemine ebaõnnestus:', e);
     }
-    const sampleFile = {
-      id: uid(),
-      name: 'bakery-menu',
+    state = {
+      name: 'naidis',
       data: deepClone(SAMPLE_DATA),
+      originalData: deepClone(SAMPLE_DATA),
       updatedAt: Date.now()
     };
-    store = { files: [sampleFile], activeId: sampleFile.id };
-    persistStoreNow();
+    persistNow();
   }
 
-  function getActiveFile() {
-    return store.files.find(f => f.id === store.activeId) || store.files[0];
-  }
-
-  function persistStoreNow() {
+  function persistNow() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
-      const active = getActiveFile();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       el.saveBadge.classList.remove('unsaved');
-      el.saveText.textContent = 'Saved ' + formatTime(active.updatedAt);
-    } catch (e) {
+      el.saveText.textContent = 'Salvestatud ' + formatTime(state.updatedAt);
+    } catch {
       el.saveBadge.classList.add('unsaved');
-      el.saveText.textContent = 'Storage full';
-      showToast('Browser localStorage is full — download your file to back it up.');
+      el.saveText.textContent = 'Mälu täis';
+      showToast('Brauseri mälu on täis — laadi fail alla!');
     }
   }
 
   function scheduleSave() {
-    const active = getActiveFile();
-    active.updatedAt = Date.now();
+    state.updatedAt = Date.now();
     el.saveBadge.classList.add('unsaved');
-    el.saveText.textContent = 'Saving...';
+    el.saveText.textContent = 'Salvestan...';
+    updateChangesSummary();
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => {
-      persistStoreNow();
-      renderFileList();
-    }, 220);
+    saveTimer = setTimeout(persistNow, 220);
   }
 
-  // Undo / Redo
-  function pushUndoSnapshot() {
-    const active = getActiveFile();
-    undoStack.push(deepClone(active.data));
-    if (undoStack.length > 40) undoStack.shift();
-    redoStack = [];
-    updateUndoButtons();
-  }
-
-  function updateUndoButtons() {
-    el.undoBtn.disabled = undoStack.length === 0;
-    el.redoBtn.disabled = redoStack.length === 0;
+  // Undo
+  function pushUndo() {
+    undoStack.push(deepClone(state.data));
+    if (undoStack.length > 50) undoStack.shift();
+    el.undoBtn.disabled = false;
   }
 
   function doUndo() {
     if (!undoStack.length) return;
-    const active = getActiveFile();
-    redoStack.push(deepClone(active.data));
-    active.data = undoStack.pop();
+    state.data = undoStack.pop();
+    el.undoBtn.disabled = undoStack.length === 0;
     scheduleSave();
-    updateUndoButtons();
-    renderActiveView();
-    showToast('Undid last change');
+    renderTree();
+    showToast('Viimane muudatus võeti tagasi');
   }
 
-  function doRedo() {
-    if (!redoStack.length) return;
-    const active = getActiveFile();
-    undoStack.push(deepClone(active.data));
-    active.data = redoStack.pop();
-    scheduleSave();
-    updateUndoButtons();
-    renderActiveView();
-    showToast('Redid change');
-  }
-
-  // Path accessors
-  function getByPath(root, path) {
-    let cur = root;
-    for (const seg of path) cur = cur[seg];
-    return cur;
-  }
-
-  function setByPath(path, newVal) {
-    const active = getActiveFile();
-    if (path.length === 0) {
-      active.data = newVal;
-      return;
+  // Modified counter
+  function countModifiedStrings(cur, orig) {
+    if (typeof cur === 'string') {
+      return cur !== orig ? 1 : 0;
     }
-    const parent = getByPath(active.data, path.slice(0, -1));
-    parent[path[path.length - 1]] = newVal;
-  }
-
-  function pathKey(path) {
-    return JSON.stringify(path);
-  }
-
-  // Table Discovery (arrays of plain objects)
-  function findTables(data) {
-    const tables = [];
-    function walk(val, path, label) {
-      if (Array.isArray(val)) {
-        const isObjList = val.length > 0 && val.every(item => item !== null && typeof item === 'object' && !Array.isArray(item));
-        if (isObjList) {
-          tables.push({ path, label: label || 'Root List', rows: val });
-        }
-        val.forEach((item, idx) => {
-          if (item && typeof item === 'object') {
-            walk(item, path.concat(idx), (label ? label + ' #' + (idx + 1) : 'Item #' + (idx + 1)));
-          }
-        });
-      } else if (val && typeof val === 'object') {
-        Object.keys(val).forEach(k => {
-          walk(val[k], path.concat(k), label ? label + ' › ' + k : k);
-        });
+    if (Array.isArray(cur)) {
+      let n = 0;
+      for (let i = 0; i < cur.length; i++) {
+        n += countModifiedStrings(cur[i], Array.isArray(orig) ? orig[i] : undefined);
       }
+      return n;
     }
-    walk(data, [], '');
-    return tables;
+    if (cur && typeof cur === 'object') {
+      let n = 0;
+      for (const k of Object.keys(cur)) {
+        n += countModifiedStrings(cur[k], orig && typeof orig === 'object' ? orig[k] : undefined);
+      }
+      return n;
+    }
+    return 0;
   }
 
-  function updateTableBadge() {
-    const tables = findTables(getActiveFile().data);
-    el.tableCountBadge.textContent = String(tables.length);
-    return tables;
+  function updateChangesSummary() {
+    const count = countModifiedStrings(state.data, state.originalData);
+    if (count === 0) {
+      el.changesSummary.textContent = 'Muudatusi pole';
+    } else if (count === 1) {
+      el.changesSummary.textContent = 'Muudetud: 1 tekst';
+    } else {
+      el.changesSummary.textContent = `Muudetud: ${count} teksti`;
+    }
   }
 
-  // Search Helpers
-  function nodeMatchesSearch(keyName, val, q) {
+  // Helpers for filtering & searching
+  function containsEditableString(val) {
+    if (typeof val === 'string') return true;
+    if (Array.isArray(val)) return val.some(containsEditableString);
+    if (val && typeof val === 'object') return Object.values(val).some(containsEditableString);
+    return false;
+  }
+
+  function countEditableStrings(val) {
+    if (typeof val === 'string') return 1;
+    if (Array.isArray(val)) return val.reduce((sum, item) => sum + countEditableStrings(item), 0);
+    if (val && typeof val === 'object') return Object.values(val).reduce((sum, item) => sum + countEditableStrings(item), 0);
+    return 0;
+  }
+
+  function nodeMatches(key, val, q) {
     if (!q) return false;
-    if (keyName !== null && String(keyName).toLowerCase().includes(q)) return true;
-    const t = getType(val);
-    if (t === 'string' || t === 'number' || t === 'boolean') {
+    if (key !== null && String(key).toLowerCase().includes(q)) return true;
+    if (typeof val === 'string' || typeof val === 'number' || typeof val === 'boolean') {
       return String(val).toLowerCase().includes(q);
     }
-    if (t === 'null' && 'null'.includes(q)) return true;
     return false;
   }
 
-  function subtreeHasMatch(keyName, val, q) {
-    if (!q) return false;
-    if (nodeMatchesSearch(keyName, val, q)) return true;
-    if (Array.isArray(val)) {
-      return val.some((item, i) => subtreeHasMatch(null, item, q));
-    }
-    if (val && typeof val === 'object') {
-      return Object.keys(val).some(k => subtreeHasMatch(k, val[k], q));
-    }
+  function subtreeMatches(key, val, q) {
+    if (!q) return true;
+    if (nodeMatches(key, val, q)) return true;
+    if (Array.isArray(val)) return val.some(item => subtreeMatches(null, item, q));
+    if (val && typeof val === 'object') return Object.keys(val).some(k => subtreeMatches(k, val[k], q));
     return false;
   }
 
-  // Render Tree View
-  function renderTreeView() {
-    el.treeView.innerHTML = '';
-    const active = getActiveFile();
-    const data = active.data;
+  function autoResize(ta) {
+    ta.style.height = 'auto';
+    ta.style.height = Math.max(36, ta.scrollHeight) + 'px';
+  }
+
+  function formatLockedValue(val) {
+    if (val === null) return 'tühi (null)';
+    if (typeof val === 'boolean') return val ? 'jah (true)' : 'ei (false)';
+    return String(val);
+  }
+
+  function previewLabelForObject(obj) {
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return '';
+    const priority = ['nimi', 'name', 'pealkiri', 'title', 'label', 'id'];
+    for (const k of priority) {
+      if (typeof obj[k] === 'string' && obj[k].trim()) return obj[k].trim();
+    }
+    for (const k of Object.keys(obj)) {
+      if (typeof obj[k] === 'string' && obj[k].trim()) return obj[k].trim();
+    }
+    if (obj.id !== undefined) return '#' + obj.id;
+    return '';
+  }
+
+  // Render Tree
+  function renderTree() {
+    el.fileNameChip.textContent = state.name + '.json';
+    updateChangesSummary();
+    el.treeRoot.innerHTML = '';
+
     const q = searchQuery.trim().toLowerCase();
+    const data = state.data;
 
-    const rootType = getType(data);
-    if (rootType === 'object' || rootType === 'array') {
-      el.treeView.appendChild(buildContainerCard(null, data, [], false, 0, 1, q));
+    if (typeof data === 'string') {
+      const card = document.createElement('div');
+      card.className = 'card is-object expanded';
+      const body = document.createElement('div');
+      body.className = 'card-body';
+      body.appendChild(buildLeafRow('Tekst', data, [], false, 0, q));
+      card.appendChild(body);
+      el.treeRoot.appendChild(card);
+    } else if (data && typeof data === 'object') {
+      if (textsOnly && !containsEditableString(data)) {
+        const empty = document.createElement('div');
+        empty.className = 'card empty-note';
+        empty.textContent = 'Selles failis pole ühtegi tekstivälja.';
+        el.treeRoot.appendChild(empty);
+      } else {
+        el.treeRoot.appendChild(buildContainerCard(null, data, [], false, 0, q));
+      }
     } else {
-      // Primitive root
-      const wrap = document.createElement('div');
-      wrap.className = 'tree-card expanded';
-      const inner = document.createElement('div');
-      inner.className = 'tree-children';
-      inner.appendChild(buildPrimitiveRow('Root Value', data, [], false, 0, 1, q, true));
-      wrap.appendChild(inner);
-      el.treeView.appendChild(wrap);
+      const card = document.createElement('div');
+      card.className = 'card empty-note';
+      card.textContent = 'Selle faili juurväärtus ei ole tekst ega struktuur, mida saaks muuta.';
+      el.treeRoot.appendChild(card);
     }
-  }
 
-  function buildTypeSelect(currentType, onChange) {
-    const sel = document.createElement('select');
-    sel.className = 'type-select';
-    sel.title = 'Change data type';
-    const opts = [
-      ['string', 'Text'],
-      ['number', 'Number'],
-      ['boolean', 'Yes / No'],
-      ['object', 'Group { }'],
-      ['array', 'List [ ]'],
-      ['null', 'Empty']
-    ];
-    opts.forEach(([v, label]) => {
-      const o = document.createElement('option');
-      o.value = v;
-      o.textContent = label;
-      if (v === currentType) o.selected = true;
-      sel.appendChild(o);
+    // Resize all textareas once in DOM
+    requestAnimationFrame(() => {
+      el.treeRoot.querySelectorAll('.text-editor').forEach(autoResize);
     });
-    sel.addEventListener('change', () => onChange(sel.value));
-    return sel;
   }
 
-  function buildRowControls(path, isArrayItem, index, siblingCount, isRoot) {
-    const ctrls = document.createElement('div');
-    ctrls.className = 'row-controls';
-
-    if (isArrayItem) {
-      const upBtn = document.createElement('button');
-      upBtn.className = 'btn btn-sm btn-icon';
-      upBtn.textContent = '↑';
-      upBtn.title = 'Move up';
-      upBtn.disabled = index === 0;
-      upBtn.addEventListener('click', () => moveArrayItem(path.slice(0, -1), index, index - 1));
-      ctrls.appendChild(upBtn);
-
-      const downBtn = document.createElement('button');
-      downBtn.className = 'btn btn-sm btn-icon';
-      downBtn.textContent = '↓';
-      downBtn.title = 'Move down';
-      downBtn.disabled = index >= siblingCount - 1;
-      downBtn.addEventListener('click', () => moveArrayItem(path.slice(0, -1), index, index + 1));
-      ctrls.appendChild(downBtn);
-    }
-
-    if (!isRoot) {
-      const dupBtn = document.createElement('button');
-      dupBtn.className = 'btn btn-sm btn-icon';
-      dupBtn.textContent = '⧉';
-      dupBtn.title = 'Duplicate';
-      dupBtn.addEventListener('click', () => duplicateNode(path, isArrayItem));
-      ctrls.appendChild(dupBtn);
-
-      const delBtn = document.createElement('button');
-      delBtn.className = 'btn btn-sm btn-danger-ghost';
-      delBtn.textContent = '🗑';
-      delBtn.title = 'Delete';
-      delBtn.addEventListener('click', () => deleteNode(path, isArrayItem));
-      ctrls.appendChild(delBtn);
-    }
-    return ctrls;
-  }
-
-  function buildContainerCard(keyName, val, path, isArrayItem, index, siblingCount, q) {
+  function buildContainerCard(keyName, val, path, isArrayItem, index, q) {
     const isArray = Array.isArray(val);
     const isRoot = path.length === 0;
     const pKey = pathKey(path);
-    const hasMatchInside = q ? subtreeHasMatch(keyName, val, q) : false;
-    const isDirectHit = q ? nodeMatchesSearch(keyName, null, q) : false;
-    const isExpanded = (q && hasMatchInside) ? true : !collapsedPaths.has(pKey);
+    const hasSearch = q.length > 0;
+    const isExpanded = hasSearch ? true : !collapsedPaths.has(pKey);
 
     const card = document.createElement('div');
-    card.className = `tree-card ${isArray ? 'type-array' : 'type-object'}${isExpanded ? ' expanded' : ''}${isDirectHit ? ' search-hit' : ''}`;
+    card.className = `card ${isArray ? 'is-array' : 'is-object'}${isExpanded ? ' expanded' : ''}`;
 
-    // Header
     const header = document.createElement('div');
-    header.className = 'tree-card-header';
-
-    const colBtn = document.createElement('button');
-    colBtn.className = 'collapse-btn';
-    colBtn.textContent = '▸';
-    colBtn.title = isExpanded ? 'Collapse' : 'Expand';
-    colBtn.addEventListener('click', () => {
+    header.className = 'card-header';
+    header.addEventListener('click', () => {
       if (collapsedPaths.has(pKey)) collapsedPaths.delete(pKey);
       else collapsedPaths.add(pKey);
       card.classList.toggle('expanded');
+      if (card.classList.contains('expanded')) {
+        card.querySelectorAll('.text-editor').forEach(autoResize);
+      }
     });
-    header.appendChild(colBtn);
+
+    const chev = document.createElement('span');
+    chev.className = 'chevron';
+    chev.textContent = '▸';
+    header.appendChild(chev);
 
     if (isRoot) {
-      const rootLbl = document.createElement('span');
-      rootLbl.style.fontWeight = '700';
-      rootLbl.textContent = isArray ? 'Main List' : 'Document Root';
-      header.appendChild(rootLbl);
+      const title = document.createElement('span');
+      title.className = 'card-title';
+      title.textContent = state.name + '.json';
+      header.appendChild(title);
     } else if (isArrayItem) {
-      const idx = document.createElement('span');
-      idx.className = 'index-badge';
-      // Show friendly summary label if object has name/title
-      const preview = (!isArray && (val.name || val.title || val.id)) ? ` · ${val.name || val.title || '#' + val.id}` : '';
-      idx.textContent = `#${index + 1}${preview}`;
-      header.appendChild(idx);
+      const badge = document.createElement('span');
+      badge.className = 'index-pill';
+      badge.textContent = '#' + (index + 1);
+      header.appendChild(badge);
+
+      const preview = previewLabelForObject(val);
+      if (preview) {
+        const title = document.createElement('span');
+        title.className = 'card-title';
+        title.textContent = preview.length > 55 ? preview.slice(0, 55) + '…' : preview;
+        header.appendChild(title);
+      }
     } else {
-      const keyInp = document.createElement('input');
-      keyInp.className = 'key-input';
-      keyInp.value = keyName;
-      keyInp.title = 'Click to rename field';
-      keyInp.addEventListener('change', () => renameObjectKey(path.slice(0, -1), keyName, keyInp.value));
-      header.appendChild(keyInp);
+      const title = document.createElement('span');
+      title.className = 'card-title';
+      title.textContent = keyName;
+      header.appendChild(title);
     }
 
+    const txtCount = countEditableStrings(val);
     const pill = document.createElement('span');
-    pill.className = `type-pill ${isArray ? 'pill-array' : 'pill-object'}`;
-    pill.textContent = isArray ? 'List' : 'Group';
+    pill.className = 'count-pill';
+    pill.textContent = txtCount === 1 ? '1 tekst' : `${txtCount} teksti`;
     header.appendChild(pill);
 
-    const count = isArray ? val.length : Object.keys(val).length;
-    const countBadge = document.createElement('span');
-    countBadge.className = 'count-badge';
-    countBadge.textContent = `${count} ${count === 1 ? (isArray ? 'item' : 'field') : (isArray ? 'items' : 'fields')}`;
-    header.appendChild(countBadge);
-
-    const spacer = document.createElement('div');
-    spacer.className = 'spacer';
-    header.appendChild(spacer);
-
-    const typeSel = buildTypeSelect(isArray ? 'array' : 'object', (newType) => {
-      pushUndoSnapshot();
-      setByPath(path, convertValueToType(val, newType));
-      scheduleSave();
-      renderActiveView();
-    });
-    header.appendChild(typeSel);
-
-    header.appendChild(buildRowControls(path, isArrayItem, index, siblingCount, isRoot));
     card.appendChild(header);
 
-    // Children
     const body = document.createElement('div');
-    body.className = 'tree-children';
+    body.className = 'card-body';
+
+    let visibleChildren = 0;
 
     if (isArray) {
-      if (val.length === 0) {
-        const empty = document.createElement('div');
-        empty.className = 'empty-state';
-        empty.textContent = 'This list is empty. Click "+ Add Item" below to add one.';
-        body.appendChild(empty);
-      } else {
-        val.forEach((item, i) => {
-          const t = getType(item);
-          if (t === 'object' || t === 'array') {
-            body.appendChild(buildContainerCard(null, item, path.concat(i), true, i, val.length, q));
-          } else {
-            body.appendChild(buildPrimitiveRow(null, item, path.concat(i), true, i, val.length, q, false));
-          }
-        });
-      }
-
-      const addBar = document.createElement('div');
-      addBar.className = 'add-bar';
-
-      const addItemBtn = document.createElement('button');
-      addItemBtn.className = 'btn btn-soft btn-sm';
-      addItemBtn.textContent = '+ Add Item';
-      addItemBtn.addEventListener('click', () => {
-        pushUndoSnapshot();
-        const arr = getByPath(getActiveFile().data, path);
-        // Smart template: if array has objects, clone keys with blank defaults
-        if (arr.length > 0 && getType(arr[arr.length - 1]) === 'object') {
-          const template = {};
-          const prev = arr[arr.length - 1];
-          Object.keys(prev).forEach(k => {
-            const pt = getType(prev[k]);
-            template[k] = pt === 'number' && k.toLowerCase() === 'id' ? (prev[k] + 1) : defaultValueForType(pt);
-          });
-          arr.push(template);
-        } else if (arr.length > 0) {
-          arr.push(defaultValueForType(getType(arr[arr.length - 1])));
+      val.forEach((item, i) => {
+        if (textsOnly && !containsEditableString(item)) return;
+        if (hasSearch && !subtreeMatches(null, item, q)) return;
+        visibleChildren++;
+        if (item && typeof item === 'object') {
+          body.appendChild(buildContainerCard(null, item, path.concat(i), true, i, q));
         } else {
-          arr.push('');
+          body.appendChild(buildLeafRow(null, item, path.concat(i), true, i, q));
         }
-        collapsedPaths.delete(pKey);
-        scheduleSave();
-        renderActiveView();
       });
-      addBar.appendChild(addItemBtn);
-
-      const addObjBtn = document.createElement('button');
-      addObjBtn.className = 'btn btn-sm';
-      addObjBtn.textContent = '+ Add Group';
-      addObjBtn.addEventListener('click', () => {
-        pushUndoSnapshot();
-        getByPath(getActiveFile().data, path).push({ name: '' });
-        collapsedPaths.delete(pKey);
-        scheduleSave();
-        renderActiveView();
-      });
-      addBar.appendChild(addObjBtn);
-
-      body.appendChild(addBar);
     } else {
-      const keys = Object.keys(val);
-      if (keys.length === 0) {
-        const empty = document.createElement('div');
-        empty.className = 'empty-state';
-        empty.textContent = 'No fields yet. Click "+ Add Field" below to create one.';
-        body.appendChild(empty);
-      } else {
-        keys.forEach((k, i) => {
-          const child = val[k];
-          const t = getType(child);
-          if (t === 'object' || t === 'array') {
-            body.appendChild(buildContainerCard(k, child, path.concat(k), false, i, keys.length, q));
-          } else {
-            body.appendChild(buildPrimitiveRow(k, child, path.concat(k), false, i, keys.length, q, false));
-          }
-        });
-      }
+      Object.keys(val).forEach((k, i) => {
+        const child = val[k];
+        if (textsOnly && !containsEditableString(child)) return;
+        if (hasSearch && !subtreeMatches(k, child, q)) return;
+        visibleChildren++;
+        if (child && typeof child === 'object') {
+          body.appendChild(buildContainerCard(k, child, path.concat(k), false, i, q));
+        } else {
+          body.appendChild(buildLeafRow(k, child, path.concat(k), false, i, q));
+        }
+      });
+    }
 
-      const addBar = document.createElement('div');
-      addBar.className = 'add-bar';
-
-      const addFieldBtn = document.createElement('button');
-      addFieldBtn.className = 'btn btn-soft btn-sm';
-      addFieldBtn.textContent = '+ Add Field';
-      addFieldBtn.addEventListener('click', () => addObjectField(path, 'string'));
-      addBar.appendChild(addFieldBtn);
-
-      const addGroupBtn = document.createElement('button');
-      addGroupBtn.className = 'btn btn-sm';
-      addGroupBtn.textContent = '+ Add Group';
-      addGroupBtn.addEventListener('click', () => addObjectField(path, 'object'));
-      addBar.appendChild(addGroupBtn);
-
-      const addListBtn = document.createElement('button');
-      addListBtn.className = 'btn btn-sm';
-      addListBtn.textContent = '+ Add List';
-      addListBtn.addEventListener('click', () => addObjectField(path, 'array'));
-      addBar.appendChild(addListBtn);
-
-      body.appendChild(addBar);
+    if (visibleChildren === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'empty-note';
+      empty.textContent = hasSearch ? 'Otsingule vastavaid välju ei leitud.' : 'Muudetavaid tekste pole.';
+      body.appendChild(empty);
     }
 
     card.appendChild(body);
     return card;
   }
 
-  function buildPrimitiveRow(keyName, val, path, isArrayItem, index, siblingCount, q, isRoot) {
-    const t = getType(val);
-    const isHit = q ? nodeMatchesSearch(keyName, val, q) : false;
+  function buildLeafRow(keyName, val, path, isArrayItem, index, q) {
+    const isString = typeof val === 'string';
+    const origVal = getByPath(state.originalData, path);
+    const isModified = isString && val !== origVal;
+    const isHit = q ? nodeMatches(keyName, val, q) : false;
 
     const row = document.createElement('div');
-    row.className = 'field-row' + (isHit ? ' search-hit' : '');
+    row.className = 'field-row'
+      + (isString ? '' : ' readonly-row')
+      + (isModified ? ' modified' : '')
+      + (isHit ? ' search-hit' : '');
 
-    if (isRoot) {
-      const lbl = document.createElement('span');
-      lbl.style.fontWeight = '700';
-      lbl.textContent = 'Root Value';
-      row.appendChild(lbl);
-    } else if (isArrayItem) {
-      const idx = document.createElement('span');
-      idx.className = 'index-badge';
-      idx.textContent = `#${index + 1}`;
-      row.appendChild(idx);
-    } else {
-      const keyInp = document.createElement('input');
-      keyInp.className = 'key-input';
-      keyInp.value = keyName;
-      keyInp.title = 'Click to rename field';
-      keyInp.addEventListener('change', () => renameObjectKey(path.slice(0, -1), keyName, keyInp.value));
-      row.appendChild(keyInp);
-    }
+    // Key label (read-only)
+    const keyDiv = document.createElement('div');
+    keyDiv.className = 'field-key';
 
-    const valWrap = document.createElement('div');
-    valWrap.className = 'val-wrap';
+    const dot = document.createElement('span');
+    dot.className = 'mod-dot';
+    dot.title = 'Seda teksti on muudetud';
+    keyDiv.appendChild(dot);
 
-    if (t === 'string') {
-      const inp = document.createElement('input');
-      inp.type = 'text';
-      inp.className = 'val-input';
-      inp.value = val;
-      inp.placeholder = 'Enter text...';
-      inp.addEventListener('focus', () => { inp._snapTaken = false; });
-      inp.addEventListener('input', () => {
-        if (!inp._snapTaken) { pushUndoSnapshot(); inp._snapTaken = true; }
-        setByPath(path, inp.value);
-        scheduleSave();
-      });
-      valWrap.appendChild(inp);
-    } else if (t === 'number') {
-      const inp = document.createElement('input');
-      inp.type = 'number';
-      inp.step = 'any';
-      inp.className = 'val-input type-number';
-      inp.value = val;
-      inp.addEventListener('focus', () => { inp._snapTaken = false; });
-      inp.addEventListener('input', () => {
-        if (!inp._snapTaken) { pushUndoSnapshot(); inp._snapTaken = true; }
-        const n = inp.value === '' ? 0 : Number(inp.value);
-        if (Number.isFinite(n)) {
-          setByPath(path, n);
-          scheduleSave();
+    const lbl = document.createElement('span');
+    lbl.textContent = isArrayItem ? `#${index + 1}` : keyName;
+    keyDiv.appendChild(lbl);
+    row.appendChild(keyDiv);
+
+    // Value area
+    const ctrl = document.createElement('div');
+    ctrl.className = 'field-control';
+
+    if (isString) {
+      const ta = document.createElement('textarea');
+      ta.className = 'text-editor';
+      ta.rows = 1;
+      ta.value = val;
+      ta.placeholder = 'Sisesta tekst...';
+
+      ta.addEventListener('focus', () => { ta._snapTaken = false; });
+      ta.addEventListener('input', () => {
+        if (!ta._snapTaken) {
+          pushUndo();
+          ta._snapTaken = true;
         }
-      });
-      valWrap.appendChild(inp);
-    } else if (t === 'boolean') {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'bool-toggle ' + (val ? 'is-true' : 'is-false');
-      btn.innerHTML = `<span class="bool-switch"><span class="bool-knob"></span></span><span>${val ? 'Yes' : 'No'}</span>`;
-      btn.addEventListener('click', () => {
-        pushUndoSnapshot();
-        const next = !getByPath(getActiveFile().data, path);
-        setByPath(path, next);
-        btn.className = 'bool-toggle ' + (next ? 'is-true' : 'is-false');
-        btn.lastElementChild.textContent = next ? 'Yes' : 'No';
+        setByPath(state.data, path, ta.value);
+        autoResize(ta);
+        row.classList.toggle('modified', ta.value !== getByPath(state.originalData, path));
         scheduleSave();
       });
-      valWrap.appendChild(btn);
-    } else if (t === 'null') {
-      const chip = document.createElement('span');
-      chip.className = 'null-chip';
-      chip.textContent = 'Empty (null)';
-      valWrap.appendChild(chip);
+
+      const rev = document.createElement('button');
+      rev.type = 'button';
+      rev.className = 'revert-btn';
+      rev.textContent = '↺';
+      rev.title = 'Taasta algne tekst';
+      rev.addEventListener('click', () => {
+        const original = getByPath(state.originalData, path);
+        if (typeof original !== 'string') return;
+        pushUndo();
+        setByPath(state.data, path, original);
+        ta.value = original;
+        autoResize(ta);
+        row.classList.remove('modified');
+        scheduleSave();
+        showToast('Algne tekst taastati');
+      });
+
+      ctrl.appendChild(ta);
+      ctrl.appendChild(rev);
+    } else {
+      const badge = document.createElement('span');
+      badge.className = 'locked-value';
+      badge.title = 'See väli pole tekst ja on lukustatud';
+      badge.textContent = '🔒 ' + formatLockedValue(val);
+      ctrl.appendChild(badge);
     }
 
-    row.appendChild(valWrap);
-
-    const typeSel = buildTypeSelect(t, (newType) => {
-      pushUndoSnapshot();
-      setByPath(path, convertValueToType(getByPath(getActiveFile().data, path), newType));
-      scheduleSave();
-      renderActiveView();
-    });
-    row.appendChild(typeSel);
-    row.appendChild(buildRowControls(path, isArrayItem, index, siblingCount, isRoot));
-
+    row.appendChild(ctrl);
     return row;
   }
 
-  // Tree Mutations
-  function addObjectField(parentPath, type) {
-    pushUndoSnapshot();
-    const obj = getByPath(getActiveFile().data, parentPath);
-    let base = type === 'object' ? 'newGroup' : type === 'array' ? 'newList' : 'newField';
-    let name = base;
-    let c = 1;
-    while (Object.prototype.hasOwnProperty.call(obj, name)) {
-      name = base + (++c);
-    }
-    obj[name] = defaultValueForType(type);
-    collapsedPaths.delete(pathKey(parentPath));
-    scheduleSave();
-    renderActiveView();
-  }
-
-  function renameObjectKey(parentPath, oldKey, rawNewKey) {
-    const newKey = rawNewKey.trim();
-    if (!newKey || newKey === oldKey) {
-      renderTreeView();
-      return;
-    }
-    const obj = getByPath(getActiveFile().data, parentPath);
-    if (Object.prototype.hasOwnProperty.call(obj, newKey)) {
-      showToast(`A field named "${newKey}" already exists here.`);
-      renderTreeView();
-      return;
-    }
-    pushUndoSnapshot();
-    const rebuilt = {};
-    Object.keys(obj).forEach(k => {
-      rebuilt[k === oldKey ? newKey : k] = obj[k];
-    });
-    setByPath(parentPath, rebuilt);
-    scheduleSave();
-    renderActiveView();
-  }
-
-  function moveArrayItem(parentPath, fromIdx, toIdx) {
-    const arr = getByPath(getActiveFile().data, parentPath);
-    if (toIdx < 0 || toIdx >= arr.length) return;
-    pushUndoSnapshot();
-    const [moved] = arr.splice(fromIdx, 1);
-    arr.splice(toIdx, 0, moved);
-    scheduleSave();
-    renderActiveView();
-  }
-
-  function duplicateNode(path, isArrayItem) {
-    pushUndoSnapshot();
-    const parentPath = path.slice(0, -1);
-    const key = path[path.length - 1];
-    const parent = getByPath(getActiveFile().data, parentPath);
-    const clone = deepClone(parent[key]);
-    if (isArrayItem) {
-      parent.splice(key + 1, 0, clone);
-    } else {
-      let newKey = key + '_copy';
-      let c = 2;
-      while (Object.prototype.hasOwnProperty.call(parent, newKey)) {
-        newKey = key + '_copy' + (c++);
-      }
-      parent[newKey] = clone;
-    }
-    scheduleSave();
-    renderActiveView();
-    showToast('Duplicated');
-  }
-
-  function deleteNode(path, isArrayItem) {
-    pushUndoSnapshot();
-    const parentPath = path.slice(0, -1);
-    const key = path[path.length - 1];
-    const parent = getByPath(getActiveFile().data, parentPath);
-    if (isArrayItem) parent.splice(key, 1);
-    else delete parent[key];
-    scheduleSave();
-    renderActiveView();
-    showToast('Deleted (Undo available)');
-  }
-
-  // Table View
-  function renderTableView() {
-    el.tableView.innerHTML = '';
-    const tables = updateTableBadge();
-
-    if (tables.length === 0) {
-      const panel = document.createElement('div');
-      panel.className = 'table-panel';
-      panel.innerHTML = `
-        <div style="padding:36px 20px;text-align:center;">
-          <div style="font-size:28px;margin-bottom:8px;">📊</div>
-          <h3 style="margin:0 0 6px;">No spreadsheet tables found in this file</h3>
-          <p style="margin:0 0 16px;color:var(--text-muted);max-width:440px;margin-inline:auto;">
-            Table View automatically displays any <strong>List of Groups</strong> (an array of objects, like a menu, roster, or product list). Switch to Tree View to add one!
-          </p>
-        </div>`;
-      el.tableView.appendChild(panel);
-      return;
-    }
-
-    let current = tables.find(t => pathKey(t.path) === activeTablePath) || tables[0];
-    activeTablePath = pathKey(current.path);
-
-    const panel = document.createElement('div');
-    panel.className = 'table-panel';
-
-    // Toolbar
-    const toolbar = document.createElement('div');
-    toolbar.className = 'table-toolbar';
-
-    const pills = document.createElement('div');
-    pills.className = 'table-pills';
-    tables.forEach(t => {
-      const btn = document.createElement('button');
-      btn.className = 'table-pill' + (pathKey(t.path) === activeTablePath ? ' active' : '');
-      btn.textContent = `${t.label} (${t.rows.length})`;
-      btn.addEventListener('click', () => {
-        activeTablePath = pathKey(t.path);
-        renderTableView();
-      });
-      pills.appendChild(btn);
-    });
-    toolbar.appendChild(pills);
-
-    const spacer = document.createElement('div');
-    spacer.className = 'spacer';
-    toolbar.appendChild(spacer);
-
-    const addRowBtn = document.createElement('button');
-    addRowBtn.className = 'btn btn-soft btn-sm';
-    addRowBtn.textContent = '+ Add Row';
-    addRowBtn.addEventListener('click', () => {
-      pushUndoSnapshot();
-      const rows = current.rows;
-      const cols = collectColumns(rows);
-      const newRow = {};
-      const last = rows[rows.length - 1] || {};
-      cols.forEach(c => {
-        const pt = getType(last[c]);
-        newRow[c] = (pt === 'number' && c.toLowerCase() === 'id') ? (last[c] + 1) : defaultValueForType(pt === 'undefined' ? 'string' : pt);
-      });
-      rows.push(newRow);
-      scheduleSave();
-      renderTableView();
-    });
-    toolbar.appendChild(addRowBtn);
-
-    const addColBtn = document.createElement('button');
-    addColBtn.className = 'btn btn-sm';
-    addColBtn.textContent = '+ Add Column';
-    addColBtn.addEventListener('click', () => {
-      el.newColName.value = '';
-      el.newColType.value = 'string';
-      el.colModal.classList.add('open');
-      setTimeout(() => el.newColName.focus(), 40);
-    });
-    toolbar.appendChild(addColBtn);
-
-    panel.appendChild(toolbar);
-
-    // Table Grid
-    const cols = collectColumns(current.rows);
-    const q = searchQuery.trim().toLowerCase();
-
-    const scroll = document.createElement('div');
-    scroll.className = 'table-scroll';
-
-    const table = document.createElement('table');
-    table.className = 'data-table';
-
-    const thead = document.createElement('thead');
-    const htr = document.createElement('tr');
-    const thIdx = document.createElement('th');
-    thIdx.textContent = '#';
-    thIdx.style.width = '42px';
-    htr.appendChild(thIdx);
-
-    cols.forEach(c => {
-      const th = document.createElement('th');
-      th.textContent = c;
-      htr.appendChild(th);
-    });
-
-    const thAct = document.createElement('th');
-    thAct.textContent = 'Actions';
-    thAct.style.width = '115px';
-    htr.appendChild(thAct);
-    thead.appendChild(htr);
-    table.appendChild(thead);
-
-    const tbody = document.createElement('tbody');
-    current.rows.forEach((rowObj, rIdx) => {
-      if (q) {
-        const rowHit = Object.values(rowObj).some(v => String(v).toLowerCase().includes(q));
-        if (!rowHit) return;
-      }
-      const tr = document.createElement('tr');
-
-      const tdIdx = document.createElement('td');
-      tdIdx.style.color = 'var(--text-muted)';
-      tdIdx.style.fontFamily = 'var(--mono)';
-      tdIdx.style.fontSize = '12px';
-      tdIdx.textContent = String(rIdx + 1);
-      tr.appendChild(tdIdx);
-
-      cols.forEach(col => {
-        const td = document.createElement('td');
-        const val = Object.prototype.hasOwnProperty.call(rowObj, col) ? rowObj[col] : undefined;
-        const t = val === undefined ? 'undefined' : getType(val);
-
-        if (t === 'boolean') {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'bool-toggle ' + (val ? 'is-true' : 'is-false');
-          btn.innerHTML = `<span class="bool-switch"><span class="bool-knob"></span></span><span>${val ? 'Yes' : 'No'}</span>`;
-          btn.addEventListener('click', () => {
-            pushUndoSnapshot();
-            rowObj[col] = !rowObj[col];
-            btn.className = 'bool-toggle ' + (rowObj[col] ? 'is-true' : 'is-false');
-            btn.lastElementChild.textContent = rowObj[col] ? 'Yes' : 'No';
-            scheduleSave();
-          });
-          td.appendChild(btn);
-        } else if (t === 'number') {
-          const inp = document.createElement('input');
-          inp.type = 'number';
-          inp.step = 'any';
-          inp.className = 'cell-input';
-          inp.style.fontFamily = 'var(--mono)';
-          inp.style.color = 'var(--num-accent)';
-          inp.value = val;
-          inp.addEventListener('focus', () => { inp._snap = false; });
-          inp.addEventListener('input', () => {
-            if (!inp._snap) { pushUndoSnapshot(); inp._snap = true; }
-            const n = inp.value === '' ? 0 : Number(inp.value);
-            if (Number.isFinite(n)) {
-              rowObj[col] = n;
-              scheduleSave();
-            }
-          });
-          td.appendChild(inp);
-        } else if (t === 'object' || t === 'array') {
-          const btn = document.createElement('button');
-          btn.className = 'cell-nested-btn';
-          const count = Array.isArray(val) ? val.length : Object.keys(val).length;
-          btn.textContent = (Array.isArray(val) ? `List (${count})` : `Group (${count})`) + ' →';
-          btn.title = 'Edit nested structure in Tree View';
-          btn.addEventListener('click', () => {
-            collapsedPaths.clear();
-            switchView('tree');
-          });
-          td.appendChild(btn);
-        } else {
-          const inp = document.createElement('input');
-          inp.type = 'text';
-          inp.className = 'cell-input';
-          inp.value = (val === null || val === undefined) ? '' : String(val);
-          inp.placeholder = val === null ? 'empty' : '';
-          inp.addEventListener('focus', () => { inp._snap = false; });
-          inp.addEventListener('input', () => {
-            if (!inp._snap) { pushUndoSnapshot(); inp._snap = true; }
-            rowObj[col] = inp.value;
-            scheduleSave();
-          });
-          td.appendChild(inp);
-        }
-        tr.appendChild(td);
-      });
-
-      // Row Actions
-      const tdAct = document.createElement('td');
-      const rowPath = current.path.concat(rIdx);
-      tdAct.appendChild(buildRowControls(rowPath, true, rIdx, current.rows.length, false));
-      tr.appendChild(tdAct);
-
-      tbody.appendChild(tr);
-    });
-
-    table.appendChild(tbody);
-    scroll.appendChild(table);
-    panel.appendChild(scroll);
-    el.tableView.appendChild(panel);
-  }
-
-  function collectColumns(rows) {
-    const seen = new Set();
-    rows.forEach(r => Object.keys(r).forEach(k => seen.add(k)));
-    return Array.from(seen);
-  }
-
-  // Raw View
-  function renderRawView() {
-    const active = getActiveFile();
-    el.rawTextarea.value = JSON.stringify(active.data, null, 2);
-    setRawError(null);
-  }
-
-  function setRawError(err) {
-    if (!err) {
-      rawHasError = false;
-      el.rawStatus.className = 'raw-status ok';
-      el.rawStatus.textContent = '✓ Valid JSON';
-      el.rawErrorBanner.classList.remove('visible');
-      el.rawErrorBanner.textContent = '';
-    } else {
-      rawHasError = true;
-      el.rawStatus.className = 'raw-status err';
-      el.rawStatus.textContent = '✕ Syntax issue';
-      el.rawErrorBanner.classList.add('visible');
-      el.rawErrorBanner.textContent = 'Plain-English hint: ' + explainJsonError(err.message);
-    }
-  }
-
-  function explainJsonError(msg) {
-    if (/Unexpected token \}|Unexpected token \]/i.test(msg)) {
-      return `Looks like there's an extra trailing comma before a closing bracket. (${msg})`;
-    }
-    if (/Expected ',' or '}'|Expected ',' or ']'/i.test(msg)) {
-      return `You may be missing a comma between two items, or a closing quote. (${msg})`;
-    }
-    if (/Unexpected end/i.test(msg)) {
-      return `The JSON ended early—check for a missing closing } or ] bracket. (${msg})`;
-    }
-    return msg;
-  }
-
-  // View Switching
-  function switchView(view) {
-    if (currentView === 'raw' && rawHasError && view !== 'raw') {
-      showToast('Fix the JSON syntax issue first before switching to visual mode.');
-      return;
-    }
-    currentView = view;
-    document.querySelectorAll('.tab').forEach(t => {
-      t.classList.toggle('active', t.dataset.view === view);
-    });
-    el.treeView.classList.toggle('hidden', view !== 'tree');
-    el.tableView.classList.toggle('hidden', view !== 'table');
-    el.rawView.classList.toggle('hidden', view !== 'raw');
-    el.searchWrap.classList.toggle('hidden', view === 'raw');
-    el.treeTools.classList.toggle('hidden', view !== 'tree');
-    renderActiveView();
-  }
-
-  function renderActiveView() {
-    updateTableBadge();
-    if (currentView === 'tree') renderTreeView();
-    else if (currentView === 'table') renderTableView();
-    else renderRawView();
-  }
-
-  // File List Drawer
-  function renderFileList() {
-    el.fileList.innerHTML = '';
-    const active = getActiveFile();
-    el.fileNameInput.value = active.name;
-
-    store.files.forEach(file => {
-      const item = document.createElement('div');
-      item.className = 'file-item' + (file.id === active.id ? ' active' : '');
-
-      const meta = document.createElement('div');
-      meta.className = 'file-item-meta';
-      const nameDiv = document.createElement('div');
-      nameDiv.className = 'file-item-name';
-      nameDiv.textContent = file.name + '.json';
-      const subDiv = document.createElement('div');
-      subDiv.className = 'file-item-sub';
-      subDiv.textContent = 'Updated ' + formatTime(file.updatedAt);
-      meta.appendChild(nameDiv);
-      meta.appendChild(subDiv);
-      item.appendChild(meta);
-
-      const btns = document.createElement('div');
-      btns.className = 'file-item-btns';
-
-      const dup = document.createElement('button');
-      dup.className = 'btn btn-sm btn-icon';
-      dup.textContent = '⧉';
-      dup.title = 'Duplicate file';
-      dup.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const copy = {
-          id: uid(),
-          name: file.name + '-copy',
-          data: deepClone(file.data),
-          updatedAt: Date.now()
-        };
-        store.files.unshift(copy);
-        switchFile(copy.id);
-        showToast('File duplicated');
-      });
-      btns.appendChild(dup);
-
-      if (store.files.length > 1) {
-        const del = document.createElement('button');
-        del.className = 'btn btn-sm btn-danger-ghost';
-        del.textContent = '🗑';
-        del.title = 'Delete file';
-        del.addEventListener('click', (e) => {
-          e.stopPropagation();
-          if (!confirm(`Delete "${file.name}.json" from browser storage?`)) return;
-          store.files = store.files.filter(f => f.id !== file.id);
-          if (store.activeId === file.id) store.activeId = store.files[0].id;
-          persistStoreNow();
-          switchFile(store.activeId);
-          showToast('File removed');
-        });
-        btns.appendChild(del);
-      }
-
-      item.appendChild(btns);
-      item.addEventListener('click', () => {
-        switchFile(file.id);
-        closeMobileDrawer();
-      });
-      el.fileList.appendChild(item);
-    });
-  }
-
-  function switchFile(id) {
-    store.activeId = id;
-    undoStack = [];
-    redoStack = [];
-    collapsedPaths.clear();
-    activeTablePath = null;
-    updateUndoButtons();
-    persistStoreNow();
-    renderFileList();
-    renderActiveView();
-  }
-
-  function createNewFile(name, data) {
-    const file = {
-      id: uid(),
-      name: sanitizeFilename(name),
-      data: deepClone(data),
+  // File Import
+  function loadNewJson(name, parsedData, toastMsg) {
+    state = {
+      name: sanitizeName(name),
+      data: parsedData,
+      originalData: deepClone(parsedData),
       updatedAt: Date.now()
     };
-    store.files.unshift(file);
-    switchFile(file.id);
-    closeMobileDrawer();
-    return file;
+    undoStack = [];
+    el.undoBtn.disabled = true;
+    collapsedPaths.clear();
+    persistNow();
+    renderTree();
+    if (toastMsg) showToast(toastMsg);
   }
 
-  // Sidebar Toggle
-  function isMobile() { return window.innerWidth <= 900; }
-
-  function toggleSidebar() {
-    if (isMobile()) {
-      const opening = !el.sidebar.classList.contains('open-mobile');
-      el.sidebar.classList.toggle('open-mobile', opening);
-      el.drawerBackdrop.classList.toggle('open', opening);
-    } else {
-      el.sidebar.classList.toggle('collapsed');
-    }
+  function importFile(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result));
+        loadNewJson(file.name, parsed, `Avati "${file.name}"`);
+      } catch {
+        showToast('Viga: see fail ei ole korrektne JSON.');
+      }
+    };
+    reader.readAsText(file);
   }
 
-  function closeMobileDrawer() {
-    el.sidebar.classList.remove('open-mobile');
-    el.drawerBackdrop.classList.remove('open');
-  }
-
-  // URL Compression & Share Link (#json=gz:... or #json=b64:...)
+  // Share Link Compression (#json=gz:... / #json=b64:...)
   function bytesToBase64Url(bytes) {
     let bin = '';
     const chunk = 0x8000;
@@ -2354,223 +1217,157 @@
     return bytes;
   }
 
-  async function encodeSharePayload(payloadObj) {
-    const jsonBytes = new TextEncoder().encode(JSON.stringify(payloadObj));
+  async function encodePayload(obj) {
+    const bytes = new TextEncoder().encode(JSON.stringify(obj));
     if (typeof CompressionStream !== 'undefined') {
       try {
         const cs = new CompressionStream('gzip');
         const writer = cs.writable.getWriter();
-        writer.write(jsonBytes);
+        writer.write(bytes);
         writer.close();
         const compressed = new Uint8Array(await new Response(cs.readable).arrayBuffer());
         return 'gz:' + bytesToBase64Url(compressed);
       } catch (e) {
-        console.warn('CompressionStream fallback:', e);
+        console.warn('Gzip fallback:', e);
       }
     }
-    return 'b64:' + bytesToBase64Url(jsonBytes);
+    return 'b64:' + bytesToBase64Url(bytes);
   }
 
-  async function decodeSharePayload(encoded) {
-    let rawBytes;
+  async function decodePayload(encoded) {
+    let bytes;
     if (encoded.startsWith('gz:')) {
-      const compressed = base64UrlToBytes(encoded.slice(3));
       if (typeof DecompressionStream === 'undefined') {
-        throw new Error('This browser cannot decompress gzip links.');
+        throw new Error('Brauser ei toeta gzip lahtipakkimist.');
       }
       const ds = new DecompressionStream('gzip');
       const writer = ds.writable.getWriter();
-      writer.write(compressed);
+      writer.write(base64UrlToBytes(encoded.slice(3)));
       writer.close();
-      rawBytes = new Uint8Array(await new Response(ds.readable).arrayBuffer());
+      bytes = new Uint8Array(await new Response(ds.readable).arrayBuffer());
     } else if (encoded.startsWith('b64:')) {
-      rawBytes = base64UrlToBytes(encoded.slice(4));
+      bytes = base64UrlToBytes(encoded.slice(4));
     } else {
-      rawBytes = base64UrlToBytes(encoded);
+      bytes = base64UrlToBytes(encoded);
     }
-    return JSON.parse(new TextDecoder().decode(rawBytes));
+    return JSON.parse(new TextDecoder().decode(bytes));
   }
 
-  async function checkIncomingShareHash() {
+  async function checkShareHash() {
     const hash = window.location.hash || '';
     if (!hash.startsWith('#json=')) return false;
     try {
-      const encoded = hash.slice('#json='.length);
-      const payload = await decodeSharePayload(encoded);
-      let name = 'shared-file';
+      const payload = await decodePayload(hash.slice('#json='.length));
+      let name = 'jagatud-fail';
       let data = payload;
-      if (payload && typeof payload === 'object' && !Array.isArray(payload) && Object.prototype.hasOwnProperty.call(payload, '__easyjson_v1')) {
-        name = payload.name || 'shared-file';
+      if (payload && typeof payload === 'object' && !Array.isArray(payload) && (Object.prototype.hasOwnProperty.call(payload, '__txtjson_v1') || Object.prototype.hasOwnProperty.call(payload, '__easyjson_v1'))) {
+        name = payload.name || 'jagatud-fail';
         data = payload.data;
       }
-      createNewFile(name, data);
-      // Clean hash so refreshing doesn't create duplicates
+      loadNewJson(name, data, `Laaditi jagatud fail "${sanitizeName(name)}.json"`);
       history.replaceState(null, '', window.location.pathname + window.location.search);
-      showToast(`Loaded shared file "${name}.json" into your browser!`);
       return true;
-    } catch (e) {
-      console.error('Failed to decode shared link:', e);
-      showToast('Could not read JSON from that shared link.');
+    } catch {
+      showToast('Jagatud lingist ei õnnestunud faili lugeda.');
       return false;
     }
   }
 
   async function openShareModal() {
-    if (currentView === 'raw' && rawHasError) {
-      showToast('Fix the JSON syntax issue before sharing.');
-      return;
-    }
-    const active = getActiveFile();
-    const encoded = await encodeSharePayload({ __easyjson_v1: 1, name: active.name, data: active.data });
-    const baseUrl = window.location.href.split('#')[0];
-    const url = `${baseUrl}#json=${encoded}`;
-
+    const encoded = await encodePayload({ __txtjson_v1: 1, name: state.name, data: state.data });
+    const url = window.location.href.split('#')[0] + '#json=' + encoded;
     el.shareUrlBox.value = url;
-    const len = url.length;
-    let note = `Link length: ${len.toLocaleString()} characters (${encoded.startsWith('gz:') ? 'gzip compressed' : 'base64 encoded'}).`;
-    if (len > 8000) {
-      note += ' ⚠️ This file is quite large—some chat apps may trim very long links. Consider using Download instead.';
+
+    let info = `Lingi pikkus: ${url.length.toLocaleString('et-EE')} tähemärki.`;
+    if (url.length > 8000) {
+      info += ' ⚠️ Fail on üsna suur — mõned sõnumirakendused võivad väga pikki linke lühendada. Suurema faili korral kasuta "Laadi alla".';
     }
-    el.shareMeta.textContent = note;
+    el.shareMeta.textContent = info;
     el.shareModal.classList.add('open');
 
-    // Auto-copy immediately
     try {
       await navigator.clipboard.writeText(url);
-      showToast('Share link copied to clipboard!');
+      showToast('Jagamislink kopeeriti lõikelauale!');
     } catch {
       el.shareUrlBox.select();
     }
   }
 
-  // Import file
-  function importFileObject(file) {
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const parsed = JSON.parse(String(reader.result));
-        createNewFile(file.name, parsed);
-        showToast(`Opened "${file.name}"`);
-      } catch (e) {
-        showToast('That file is not valid JSON: ' + e.message);
-      }
-    };
-    reader.readAsText(file);
-  }
-
-  // Event Bindings
-  el.toggleFilesBtn.addEventListener('click', toggleSidebar);
-  el.closeSidebarBtn.addEventListener('click', () => {
-    if (isMobile()) closeMobileDrawer();
-    else el.sidebar.classList.add('collapsed');
-  });
-  el.drawerBackdrop.addEventListener('click', closeMobileDrawer);
-
-  el.fileNameInput.addEventListener('input', () => {
-    const active = getActiveFile();
-    active.name = sanitizeFilename(el.fileNameInput.value);
-    scheduleSave();
-  });
-
+  // Event Listeners
   el.undoBtn.addEventListener('click', doUndo);
-  el.redoBtn.addEventListener('click', doRedo);
 
   document.addEventListener('keydown', (e) => {
-    const mod = e.metaKey || e.ctrlKey;
-    if (!mod) return;
-    const tag = document.activeElement && document.activeElement.tagName;
-    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
-    if (e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); doUndo(); }
-    else if (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey)) { e.preventDefault(); doRedo(); }
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+      const tag = document.activeElement && document.activeElement.tagName;
+      if (tag !== 'INPUT' && tag !== 'TEXTAREA') {
+        e.preventDefault();
+        doUndo();
+      }
+    }
   });
 
-  el.uploadBtn.addEventListener('click', () => el.fileInput.click());
+  el.openBtn.addEventListener('click', () => el.fileInput.click());
   el.fileInput.addEventListener('change', (e) => {
-    importFileObject(e.target.files[0]);
+    importFile(e.target.files[0]);
     e.target.value = '';
   });
 
-  el.copyJsonBtn.addEventListener('click', async () => {
-    const text = JSON.stringify(getActiveFile().data, null, 2);
+  el.copyBtn.addEventListener('click', async () => {
+    const jsonText = JSON.stringify(state.data, null, 2);
     try {
-      await navigator.clipboard.writeText(text);
-      showToast('Formatted JSON copied!');
+      await navigator.clipboard.writeText(jsonText);
+      showToast('JSON kopeeriti lõikelauale!');
     } catch {
-      showToast('Could not copy automatically — use Raw JSON tab.');
+      showToast('Kopeerimine ebaõnnestus — kasuta "Laadi alla".');
     }
   });
 
   el.downloadBtn.addEventListener('click', () => {
-    const active = getActiveFile();
-    const blob = new Blob([JSON.stringify(active.data, null, 2)], { type: 'application/json' });
+    const blob = new Blob([JSON.stringify(state.data, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = sanitizeFilename(active.name) + '.json';
+    a.download = state.name + '.json';
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    showToast(`Downloaded ${a.download}`);
+    showToast(`Alla laaditud: ${a.download}`);
   });
 
   el.shareBtn.addEventListener('click', openShareModal);
-  el.closeShareModal.addEventListener('click', () => el.shareModal.classList.remove('open'));
-  el.closeShareModalBtn.addEventListener('click', () => el.shareModal.classList.remove('open'));
-  el.shareModal.addEventListener('click', (e) => { if (e.target === el.shareModal) el.shareModal.classList.remove('open'); });
+  const closeShare = () => el.shareModal.classList.remove('open');
+  el.closeShareX.addEventListener('click', closeShare);
+  el.closeShareBtn.addEventListener('click', closeShare);
+  el.shareModal.addEventListener('click', (e) => { if (e.target === el.shareModal) closeShare(); });
   el.copyShareUrlBtn.addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(el.shareUrlBox.value);
-      showToast('Share link copied!');
+      showToast('Link kopeeritud!');
     } catch {
       el.shareUrlBox.select();
       document.execCommand('copy');
-      showToast('Share link copied!');
+      showToast('Link kopeeritud!');
     }
   });
 
-  // Add column modal
-  const closeColModal = () => el.colModal.classList.remove('open');
-  el.closeColModal.addEventListener('click', closeColModal);
-  el.cancelColBtn.addEventListener('click', closeColModal);
-  el.colModal.addEventListener('click', (e) => { if (e.target === el.colModal) closeColModal(); });
-  el.confirmColBtn.addEventListener('click', () => {
-    const name = el.newColName.value.trim();
-    if (!name) { showToast('Enter a column name first.'); return; }
-    const tables = findTables(getActiveFile().data);
-    const current = tables.find(t => pathKey(t.path) === activeTablePath);
-    if (!current) { closeColModal(); return; }
-    pushUndoSnapshot();
-    const defVal = defaultValueForType(el.newColType.value);
-    current.rows.forEach(r => {
-      if (!Object.prototype.hasOwnProperty.call(r, name)) r[name] = defVal;
-    });
-    scheduleSave();
-    closeColModal();
-    renderTableView();
-    showToast(`Added column "${name}"`);
-  });
-
-  // Tabs
-  document.querySelectorAll('.tab').forEach(btn => {
-    btn.addEventListener('click', () => switchView(btn.dataset.view));
-  });
-
-  // Search
   el.searchInput.addEventListener('input', () => {
     searchQuery = el.searchInput.value;
     el.searchClearBtn.classList.toggle('visible', searchQuery.length > 0);
-    renderActiveView();
+    renderTree();
   });
   el.searchClearBtn.addEventListener('click', () => {
     searchQuery = '';
     el.searchInput.value = '';
     el.searchClearBtn.classList.remove('visible');
-    renderActiveView();
+    renderTree();
   });
 
-  // Expand / Collapse All
+  el.textsOnlyToggle.addEventListener('change', () => {
+    textsOnly = el.textsOnlyToggle.checked;
+    renderTree();
+  });
+
   el.expandAllBtn.addEventListener('click', () => {
     collapsedPaths.clear();
-    renderTreeView();
+    renderTree();
   });
   el.collapseAllBtn.addEventListener('click', () => {
     collapsedPaths.clear();
@@ -2581,54 +1378,11 @@
       if (Array.isArray(val)) val.forEach((v, i) => walk(v, path.concat(i)));
       else if (val && typeof val === 'object') Object.keys(val).forEach(k => walk(val[k], path.concat(k)));
     };
-    walk(getActiveFile().data, []);
-    renderTreeView();
+    walk(state.data, []);
+    renderTree();
   });
 
-  // Raw JSON live validation
-  el.rawTextarea.addEventListener('input', () => {
-    try {
-      const parsed = JSON.parse(el.rawTextarea.value);
-      setRawError(null);
-      getActiveFile().data = parsed;
-      updateTableBadge();
-      scheduleSave();
-    } catch (e) {
-      setRawError(e);
-    }
-  });
-
-  el.prettifyBtn.addEventListener('click', () => {
-    try {
-      const parsed = JSON.parse(el.rawTextarea.value);
-      el.rawTextarea.value = JSON.stringify(parsed, null, 2);
-      setRawError(null);
-    } catch (e) {
-      setRawError(e);
-    }
-  });
-
-  el.minifyBtn.addEventListener('click', () => {
-    try {
-      const parsed = JSON.parse(el.rawTextarea.value);
-      el.rawTextarea.value = JSON.stringify(parsed);
-      setRawError(null);
-    } catch (e) {
-      setRawError(e);
-    }
-  });
-
-  // Sidebar new buttons
-  el.newBlankBtn.addEventListener('click', () => {
-    createNewFile('untitled', { title: 'My File', items: [] });
-    showToast('Created new blank file');
-  });
-  el.newSampleBtn.addEventListener('click', () => {
-    createNewFile('bakery-menu', SAMPLE_DATA);
-    showToast('Loaded sample bakery JSON');
-  });
-
-  // Drag & Drop anywhere
+  // Drag & Drop
   let dragDepth = 0;
   window.addEventListener('dragenter', (e) => {
     e.preventDefault();
@@ -2645,21 +1399,17 @@
     dragDepth = 0;
     el.dropOverlay.classList.remove('active');
     if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
-      importFileObject(e.dataTransfer.files[0]);
+      importFile(e.dataTransfer.files[0]);
     }
   });
 
-  // Hash change while open
-  window.addEventListener('hashchange', () => { checkIncomingShareHash(); });
+  window.addEventListener('hashchange', () => { checkShareHash(); });
 
-  // Init
   async function init() {
-    loadStore();
-    if (isMobile()) closeMobileDrawer();
-    const loadedFromHash = await checkIncomingShareHash();
-    if (!loadedFromHash) {
-      renderFileList();
-      renderActiveView();
+    loadFromStorage();
+    const loadedShare = await checkShareHash();
+    if (!loadedShare) {
+      renderTree();
     }
   }
 
