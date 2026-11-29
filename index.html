@@ -1,43 +1,34 @@
 <!DOCTYPE html>
-<html lang="et">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>JSON Tekstiredaktor</title>
+<title>Simple JSON Text Editor</title>
 <style>
   :root {
-    --bg: #f6f8fb;
-    --surface: #ffffff;
-    --surface-2: #f1f5f9;
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --muted-bg: #f1f5f9;
     --border: #e2e8f0;
-    --border-strong: #cbd5e1;
+    --border-focus: #2563eb;
     --text: #0f172a;
-    --text-muted: #64748b;
+    --muted: #64748b;
     --primary: #2563eb;
     --primary-hover: #1d4ed8;
     --primary-soft: #eff6ff;
-    --success: #16a34a;
-    --success-soft: #f0fdf4;
-    --warn: #d97706;
-    --warn-soft: #fffbeb;
-    --obj-accent: #6366f1;
-    --obj-soft: #eef2ff;
-    --arr-accent: #0d9488;
-    --arr-soft: #f0fdfa;
+    --green: #16a34a;
+    --green-soft: #f0fdf4;
+    --amber: #b45309;
+    --amber-soft: #fffbeb;
     --radius: 10px;
-    --radius-sm: 7px;
-    --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
-    --shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
     --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
     --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   }
 
   * { box-sizing: border-box; }
 
-  html, body {
+  body {
     margin: 0;
-    padding: 0;
-    min-height: 100%;
     background: var(--bg);
     color: var(--text);
     font-family: var(--font);
@@ -52,83 +43,50 @@
     color: inherit;
   }
 
-  /* Header */
+  /* Top Bar */
   .topbar {
     position: sticky;
     top: 0;
-    z-index: 40;
-    background: var(--surface);
+    z-index: 30;
+    background: var(--card);
     border-bottom: 1px solid var(--border);
-    padding: 10px 14px;
+    padding: 10px 16px;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
-    box-shadow: var(--shadow-sm);
   }
 
-  .brand {
+  .file-meta {
     display: flex;
     align-items: center;
     gap: 8px;
+    min-width: 0;
+    margin-right: auto;
+  }
+
+  .file-name {
     font-weight: 700;
     font-size: 15px;
-    letter-spacing: -0.01em;
-  }
-
-  .brand-logo {
-    width: 28px;
-    height: 28px;
-    border-radius: 7px;
-    background: linear-gradient(135deg, #2563eb, #6366f1);
-    color: #fff;
-    display: grid;
-    place-items: center;
-    font-family: var(--mono);
-    font-size: 12px;
-    font-weight: 700;
-    flex-shrink: 0;
-  }
-
-  .file-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 4px 10px;
-    border-radius: var(--radius-sm);
-    background: var(--surface-2);
-    font-weight: 600;
-    font-size: 13px;
-    max-width: 200px;
+    white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    white-space: nowrap;
+    max-width: 210px;
   }
 
-  .save-badge {
+  .status-pill {
     font-size: 12px;
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 3px 9px;
-    border-radius: 99px;
-    background: var(--success-soft);
-    color: var(--success);
     font-weight: 500;
+    padding: 2px 9px;
+    border-radius: 99px;
+    background: var(--green-soft);
+    color: var(--green);
     white-space: nowrap;
   }
-  .save-badge.unsaved {
-    background: var(--warn-soft);
-    color: var(--warn);
+  .status-pill.dirty {
+    background: var(--amber-soft);
+    color: var(--amber);
   }
-  .save-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: currentColor;
-  }
-
-  .spacer { flex: 1; }
 
   .actions {
     display: flex;
@@ -138,27 +96,22 @@
   }
 
   .btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 5px;
-    padding: 7px 11px;
-    border-radius: var(--radius-sm);
+    padding: 7px 12px;
+    border-radius: 8px;
     border: 1px solid var(--border);
-    background: var(--surface);
-    color: var(--text);
-    font-weight: 500;
+    background: var(--card);
     font-size: 13px;
+    font-weight: 500;
     cursor: pointer;
-    transition: background 0.12s, border-color 0.12s;
     white-space: nowrap;
+    transition: background 0.12s, border-color 0.12s;
   }
   .btn:hover:not(:disabled) {
-    background: var(--surface-2);
-    border-color: var(--border-strong);
+    background: var(--muted-bg);
+    border-color: #cbd5e1;
   }
   .btn:disabled {
-    opacity: 0.42;
+    opacity: 0.45;
     cursor: not-allowed;
   }
   .btn-primary {
@@ -170,386 +123,218 @@
     background: var(--primary-hover);
     border-color: var(--primary-hover);
   }
-  .btn-sm {
-    padding: 5px 9px;
-    font-size: 12.5px;
+
+  /* Main Editor */
+  .main {
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 20px 16px 60px;
   }
 
-  /* Main Container */
-  .main {
-    max-width: 960px;
-    width: 100%;
-    margin: 0 auto;
-    padding: 14px;
+  .section {
+    margin-bottom: 14px;
+  }
+
+  .section-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+  }
+
+  .nested {
+    margin-top: 12px;
+    padding-left: 14px;
+    border-left: 2px solid var(--border);
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--text);
+    cursor: pointer;
+    user-select: none;
+    padding: 2px 0;
+  }
+
+  .caret {
+    display: inline-block;
+    width: 16px;
+    color: var(--muted);
+    font-size: 12px;
+    transition: transform 0.14s;
+  }
+  .section.collapsed > .section-header .caret {
+    transform: rotate(-90deg);
+  }
+  .section.collapsed > .section-body {
+    display: none;
+  }
+
+  .section-body {
+    margin-top: 10px;
     display: flex;
     flex-direction: column;
     gap: 12px;
   }
 
-  .info-strip {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 9px 12px;
-    background: var(--primary-soft);
-    border: 1px solid #bfdbfe;
-    border-radius: var(--radius);
-    color: #1e40af;
-    font-size: 13px;
-  }
-  .info-strip strong { font-weight: 600; }
-
-  .toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 8px 10px;
-    box-shadow: var(--shadow-sm);
-  }
-
-  .search-wrap {
-    flex: 1;
-    min-width: 190px;
-    position: relative;
-  }
-  .search-input {
-    width: 100%;
-    padding: 7px 28px 7px 30px;
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--border);
-    background: var(--bg);
-    font-size: 14px;
-    outline: none;
-  }
-  .search-input:focus {
-    background: var(--surface);
-    border-color: var(--primary);
-  }
-  .search-icon {
-    position: absolute;
-    left: 9px;
-    top: 50%;
-    transform: translateY(-50%);
-    font-size: 13px;
-    color: var(--text-muted);
-    pointer-events: none;
-  }
-  .search-clear {
-    position: absolute;
-    right: 6px;
-    top: 50%;
-    transform: translateY(-50%);
-    border: none;
-    background: transparent;
-    color: var(--text-muted);
-    cursor: pointer;
-    padding: 2px 5px;
-    display: none;
-  }
-  .search-clear.visible { display: block; }
-
-  .toggle-label {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 13px;
-    color: var(--text-muted);
-    cursor: pointer;
-    user-select: none;
-    padding: 4px 6px;
-  }
-  .toggle-label input {
-    accent-color: var(--primary);
-    width: 15px;
-    height: 15px;
-    cursor: pointer;
-  }
-
-  /* Tree Cards */
-  .tree-root {
+  .field {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 4px;
   }
 
-  .card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow-sm);
-    overflow: hidden;
-  }
-  .card.is-object { border-left: 4px solid var(--obj-accent); }
-  .card.is-array { border-left: 4px solid var(--arr-accent); }
-
-  .card-header {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 9px 12px;
-    cursor: pointer;
-    user-select: none;
-    border-bottom: 1px solid transparent;
-  }
-  .card.expanded > .card-header {
-    border-bottom-color: var(--border);
-  }
-  .card.is-object > .card-header {
-    background: linear-gradient(90deg, var(--obj-soft) 0%, #ffffff 42%);
-  }
-  .card.is-array > .card-header {
-    background: linear-gradient(90deg, var(--arr-soft) 0%, #ffffff 42%);
-  }
-
-  .chevron {
-    width: 22px;
-    height: 22px;
-    border-radius: 6px;
-    border: 1px solid var(--border);
-    background: var(--surface);
-    display: grid;
-    place-items: center;
-    color: var(--text-muted);
-    font-size: 12px;
-    flex-shrink: 0;
-    transition: transform 0.15s;
-  }
-  .card.expanded > .card-header .chevron {
-    transform: rotate(90deg);
-  }
-
-  .card-title {
-    font-weight: 700;
-    font-size: 13.5px;
-    color: var(--text);
+  .field-label {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--muted);
     word-break: break-word;
   }
 
-  .index-pill {
-    font-family: var(--mono);
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--arr-accent);
-    background: var(--arr-soft);
-    border: 1px solid #99f6e4;
-    padding: 2px 7px;
-    border-radius: 6px;
-    flex-shrink: 0;
-  }
-
-  .count-pill {
-    margin-left: auto;
-    font-size: 11.5px;
-    color: var(--text-muted);
-    background: var(--surface-2);
-    padding: 2px 8px;
-    border-radius: 99px;
-    white-space: nowrap;
-  }
-
-  .card-body {
-    padding: 10px 12px 12px 14px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-  .card:not(.expanded) > .card-body {
-    display: none;
-  }
-
-  /* Field Rows */
-  .field-row {
-    display: grid;
-    grid-template-columns: minmax(120px, 230px) 1fr;
-    align-items: start;
-    gap: 10px;
-    padding: 9px 10px;
-    background: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    transition: border-color 0.12s, background 0.12s;
-  }
-  .field-row.modified {
-    border-color: #93c5fd;
-    background: #f8fbff;
-  }
-  .field-row.search-hit {
-    background: #fef9c3;
-    border-color: #facc15;
-  }
-  .field-row.readonly-row {
-    background: #f8fafc;
-    border-style: dashed;
-    opacity: 0.78;
-    padding: 6px 10px;
-  }
-
-  .field-key {
-    font-weight: 600;
-    font-size: 13px;
-    color: var(--text);
-    padding-top: 6px;
-    word-break: break-word;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .readonly-row .field-key {
-    padding-top: 2px;
-    color: var(--text-muted);
-    font-weight: 500;
-  }
-
-  .mod-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--primary);
-    flex-shrink: 0;
-    display: none;
-  }
-  .field-row.modified .mod-dot { display: inline-block; }
-
-  .field-control {
-    display: flex;
-    align-items: flex-start;
-    gap: 6px;
-    min-width: 0;
-  }
-
-  .text-editor {
+  .field-input {
     width: 100%;
-    min-height: 36px;
-    padding: 7px 10px;
-    border-radius: 6px;
-    border: 1px solid var(--border-strong);
-    background: var(--surface);
-    font-size: 14px;
+    min-height: 38px;
+    padding: 8px 11px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--card);
+    font-size: 14.5px;
     line-height: 1.45;
     resize: none;
     overflow: hidden;
     outline: none;
     transition: border-color 0.12s, box-shadow 0.12s;
   }
-  .text-editor:focus {
-    border-color: var(--primary);
+  .field-input:focus {
+    border-color: var(--border-focus);
     box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
   }
 
-  .revert-btn {
+  .empty {
+    background: var(--card);
     border: 1px solid var(--border);
-    background: var(--surface);
-    color: var(--text-muted);
-    border-radius: 6px;
-    padding: 6px 8px;
-    cursor: pointer;
-    font-size: 13px;
-    flex-shrink: 0;
-    display: none;
-  }
-  .field-row.modified .revert-btn { display: inline-flex; }
-  .revert-btn:hover {
-    background: var(--warn-soft);
-    border-color: #fcd34d;
-    color: var(--warn);
-  }
-
-  .locked-value {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 3px 9px;
-    border-radius: 6px;
-    background: var(--surface-2);
-    border: 1px solid var(--border);
-    font-family: var(--mono);
-    font-size: 12.5px;
-    color: var(--text-muted);
-  }
-
-  .empty-note {
-    padding: 16px;
+    border-radius: var(--radius);
+    padding: 28px 16px;
     text-align: center;
-    color: var(--text-muted);
-    font-size: 13px;
+    color: var(--muted);
   }
 
-  /* Drop Overlay */
-  .drop-overlay {
+  /* Modals */
+  .backdrop {
     position: fixed;
     inset: 0;
-    z-index: 90;
-    background: rgba(37, 99, 235, 0.14);
-    backdrop-filter: blur(2px);
-    display: none;
-    place-items: center;
-    padding: 20px;
-  }
-  .drop-overlay.active { display: grid; }
-  .drop-box {
-    background: var(--surface);
-    border: 3px dashed var(--primary);
-    border-radius: 14px;
-    padding: 32px 42px;
-    text-align: center;
-    box-shadow: var(--shadow);
-  }
-  .drop-box h2 { margin: 0 0 6px; color: var(--primary); font-size: 19px; }
-  .drop-box p { margin: 0; color: var(--text-muted); }
-
-  /* Modal */
-  .modal-backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: 80;
-    background: rgba(15, 23, 42, 0.45);
+    z-index: 60;
+    background: rgba(15, 23, 42, 0.4);
     display: none;
     place-items: center;
     padding: 16px;
   }
-  .modal-backdrop.open { display: grid; }
+  .backdrop.open { display: grid; }
+
   .modal {
-    background: var(--surface);
+    background: var(--card);
     border-radius: 12px;
-    max-width: 500px;
     width: 100%;
-    box-shadow: var(--shadow);
+    max-width: 460px;
+    max-height: 82vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 20px 40px rgba(15, 23, 42, 0.18);
     overflow: hidden;
   }
-  .modal-header {
-    padding: 13px 16px;
+
+  .modal-head {
+    padding: 14px 16px;
     border-bottom: 1px solid var(--border);
     display: flex;
     align-items: center;
     justify-content: space-between;
   }
-  .modal-header h3 { margin: 0; font-size: 15.5px; }
+  .modal-head h3 {
+    margin: 0;
+    font-size: 15.5px;
+  }
+
   .modal-body {
     padding: 14px 16px;
+    overflow-y: auto;
     display: flex;
     flex-direction: column;
     gap: 10px;
   }
-  .modal-footer {
-    padding: 11px 16px;
+
+  .modal-foot {
+    padding: 12px 16px;
     border-top: 1px solid var(--border);
-    background: var(--surface-2);
+    background: var(--bg);
     display: flex;
     justify-content: flex-end;
     gap: 8px;
   }
-  .share-url-box {
+
+  .note-input {
     width: 100%;
-    min-height: 84px;
-    padding: 10px;
-    border-radius: var(--radius-sm);
+    padding: 9px 11px;
     border: 1px solid var(--border);
+    border-radius: 8px;
+    outline: none;
+  }
+  .note-input:focus {
+    border-color: var(--border-focus);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  }
+
+  /* Version List */
+  .version-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg);
+  }
+  .version-item.current {
+    background: var(--primary-soft);
+    border-color: #bfdbfe;
+  }
+
+  .version-info {
+    min-width: 0;
+  }
+  .version-title {
+    font-weight: 600;
+    font-size: 13.5px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .version-badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 1px 7px;
+    border-radius: 99px;
+    background: var(--primary);
+    color: #fff;
+  }
+  .version-sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+    word-break: break-word;
+  }
+
+  .share-box {
+    width: 100%;
+    min-height: 80px;
+    padding: 9px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
     background: var(--bg);
     font-family: var(--mono);
     font-size: 12px;
@@ -557,23 +342,40 @@
     resize: none;
   }
 
+  /* Drag Overlay */
+  .drop-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    background: rgba(37, 99, 235, 0.14);
+    display: none;
+    place-items: center;
+  }
+  .drop-overlay.active { display: grid; }
+  .drop-box {
+    background: var(--card);
+    border: 2px dashed var(--primary);
+    border-radius: 12px;
+    padding: 28px 36px;
+    font-weight: 600;
+    color: var(--primary);
+  }
+
   /* Toast */
   .toast {
     position: fixed;
     bottom: 18px;
     right: 18px;
-    z-index: 100;
+    z-index: 90;
     background: #0f172a;
     color: #fff;
-    padding: 10px 15px;
+    padding: 9px 14px;
     border-radius: 8px;
     font-size: 13px;
-    font-weight: 500;
-    box-shadow: var(--shadow);
     opacity: 0;
     transform: translateY(8px);
     pointer-events: none;
-    transition: opacity 0.18s, transform 0.18s;
+    transition: opacity 0.16s, transform 0.16s;
   }
   .toast.show {
     opacity: 1;
@@ -582,100 +384,87 @@
 
   .hidden { display: none !important; }
 
-  @media (max-width: 680px) {
-    .topbar { padding: 8px 10px; gap: 6px; }
-    .main { padding: 10px; }
-    .hide-xs { display: none; }
-    .card-body { padding: 8px 8px 10px 10px; }
-    .field-row {
-      grid-template-columns: 1fr;
-      gap: 5px;
-    }
-    .field-key { padding-top: 0; }
-    /* Prevent iOS Safari zoom on input focus */
-    .text-editor, .search-input { font-size: 16px; }
+  @media (max-width: 640px) {
+    .topbar { padding: 8px 10px; }
+    .main { padding: 12px 10px 48px; }
+    .section-box { padding: 12px; }
+    .nested { padding-left: 10px; }
+    .field-input, .note-input { font-size: 16px; }
   }
 </style>
 </head>
 <body>
 
 <header class="topbar">
-  <div class="brand">
-    <div class="brand-logo">Aa</div>
-    <span class="hide-xs">JSON Tekstid</span>
+  <div class="file-meta">
+    <span class="file-name" id="fileNameLabel">sample.json</span>
+    <span class="status-pill" id="statusPill">v1 · Saved</span>
   </div>
 
-  <span class="file-chip" id="fileNameChip" title="Aktiivne fail">naidis.json</span>
-
-  <span class="save-badge" id="saveBadge" title="Muudatused salvestatakse automaatselt sellesse brauserisse">
-    <span class="save-dot"></span>
-    <span id="saveText">Salvestatud</span>
-  </span>
-
-  <div class="spacer"></div>
-
   <div class="actions">
-    <button class="btn" id="undoBtn" title="Võta viimane muudatus tagasi" disabled>↶ <span class="hide-xs">Tagasi</span></button>
-    <button class="btn" id="openBtn" title="Ava .json fail seadmest">⬆ <span class="hide-xs">Ava JSON</span></button>
+    <button class="btn" id="openBtn">Open</button>
     <input type="file" id="fileInput" accept=".json,application/json,text/plain" class="hidden">
-    <button class="btn" id="copyBtn" title="Kopeeri JSON lõikelauale">📋 <span class="hide-xs">Kopeeri</span></button>
-    <button class="btn" id="downloadBtn" title="Laadi muudetud .json fail alla">⬇ <span class="hide-xs">Laadi alla</span></button>
-    <button class="btn btn-primary" id="shareBtn" title="Loo jagatav link">🔗 Jaga linki</button>
+    <button class="btn btn-primary" id="commitBtn">Save Version</button>
+    <button class="btn" id="historyBtn">History (1)</button>
+    <button class="btn" id="downloadBtn">Download</button>
+    <button class="btn" id="shareBtn">Share</button>
   </div>
 </header>
 
-<main class="main">
-  <div class="info-strip">
-    <span>🔒 <strong>Struktuur on lukustatud</strong> — muuta saab ainult tekstivälju.</span>
-    <span id="changesSummary">Muudatusi pole</span>
-  </div>
+<main class="main" id="editorRoot"></main>
 
-  <div class="toolbar">
-    <div class="search-wrap">
-      <span class="search-icon">🔍</span>
-      <input type="text" id="searchInput" class="search-input" placeholder="Otsi võtit või teksti...">
-      <button class="search-clear" id="searchClearBtn" title="Tühjenda otsing">✕</button>
+<!-- Commit Version Modal -->
+<div class="backdrop" id="commitModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="commitTitle">
+    <div class="modal-head">
+      <h3 id="commitTitle">Save New Version</h3>
+      <button class="btn" id="closeCommitX">✕</button>
     </div>
-
-    <label class="toggle-label" title="Peida numbrid, jah/ei väärtused ja tühjad väljad">
-      <input type="checkbox" id="textsOnlyToggle">
-      <span>Ainult tekstid</span>
-    </label>
-
-    <button class="btn btn-sm" id="expandAllBtn">Ava kõik</button>
-    <button class="btn btn-sm" id="collapseAllBtn">Sulge kõik</button>
+    <div class="modal-body">
+      <input type="text" id="commitNoteInput" class="note-input" placeholder="Short note (optional), e.g. Updated intro text">
+      <div id="commitDiffHint" style="font-size:12.5px;color:var(--muted);"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" id="cancelCommitBtn">Cancel</button>
+      <button class="btn btn-primary" id="confirmCommitBtn">Save Version</button>
+    </div>
   </div>
+</div>
 
-  <section id="treeRoot" class="tree-root"></section>
-</main>
-
-<!-- Drag & Drop Overlay -->
-<div class="drop-overlay" id="dropOverlay">
-  <div class="drop-box">
-    <h2>Lohista .json fail siia</h2>
-    <p>Fail avaneb kohe ja salvestub brauserisse.</p>
+<!-- Version History Modal -->
+<div class="backdrop" id="historyModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="historyTitle">
+    <div class="modal-head">
+      <h3 id="historyTitle">Version History</h3>
+      <button class="btn" id="closeHistoryX">✕</button>
+    </div>
+    <div class="modal-body" id="versionList"></div>
+    <div class="modal-foot">
+      <button class="btn" id="closeHistoryBtn">Close</button>
+    </div>
   </div>
 </div>
 
 <!-- Share Link Modal -->
-<div class="modal-backdrop" id="shareModal">
+<div class="backdrop" id="shareModal">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
-    <div class="modal-header">
-      <h3 id="shareTitle">Jaga linki</h3>
-      <button class="btn btn-sm" id="closeShareX">✕</button>
+    <div class="modal-head">
+      <h3 id="shareTitle">Share Link</h3>
+      <button class="btn" id="closeShareX">✕</button>
     </div>
     <div class="modal-body">
-      <p style="margin:0;color:var(--text-muted);font-size:13px;">
-        Kõik, kes selle lingi avavad, näevad faili ja saavad muuta ainult selle tekste. Andmed on pakitud otse lingi sisse.
-      </p>
-      <textarea id="shareUrlBox" class="share-url-box" readonly></textarea>
-      <div id="shareMeta" style="font-size:12px;color:var(--text-muted);"></div>
+      <textarea id="shareUrlBox" class="share-box" readonly></textarea>
+      <div id="shareHint" style="font-size:12px;color:var(--muted);"></div>
     </div>
-    <div class="modal-footer">
-      <button class="btn" id="closeShareBtn">Sulge</button>
-      <button class="btn btn-primary" id="copyShareUrlBtn">📋 Kopeeri link</button>
+    <div class="modal-foot">
+      <button class="btn" id="closeShareBtn">Close</button>
+      <button class="btn btn-primary" id="copyShareBtn">Copy Link</button>
     </div>
   </div>
+</div>
+
+<div class="drop-overlay" id="dropOverlay">
+  <div class="drop-box">Drop .json file to open</div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -684,531 +473,466 @@
 (() => {
   'use strict';
 
-  const STORAGE_KEY = 'lihtne_json_tekstiredaktor_v1';
+  const STORAGE_KEY = 'simple_json_text_versions_v1';
 
   const SAMPLE_DATA = {
-    leht: {
-      pealkiri: "Tere tulemast!",
-      alapealkiri: "Siin saad turvaliselt muuta ainult tekste.",
-      nupp: "Alusta"
+    header: {
+      title: "Welcome",
+      subtitle: "Edit any text below. Structure stays safely locked.",
+      buttonText: "Get Started"
     },
-    kontakt: {
-      telefon: "+372 5550 1234",
-      epost: "info@naidis.ee",
-      aadress: "Kesk tn 1, Kärdla",
-      aktiivne: true
+    contact: {
+      email: "hello@example.com",
+      phone: "+372 5550 1234",
+      open: true
     },
-    teenused: [
-      { id: 1, nimi: "Kiirteenus", kirjeldus: "Valmib samal päeval.", hindEur: 15 },
-      { id: 2, nimi: "Tavateenus", kirjeldus: "Valmib 2–3 tööpäeva jooksul.", hindEur: 9 }
+    items: [
+      { id: 1, name: "First Item", description: "Short description here.", price: 10 },
+      { id: 2, name: "Second Item", description: "Another short description.", price: 20 }
     ]
   };
 
   let state = {
-    name: 'naidis',
+    name: 'sample',
     data: null,
-    originalData: null,
-    updatedAt: Date.now()
+    currentVersionId: 1,
+    nextVersionId: 2,
+    versions: [] // [{ id, note, time, data }]
   };
 
-  let searchQuery = '';
-  let textsOnly = false;
   let collapsedPaths = new Set();
-  let undoStack = [];
   let saveTimer = null;
 
   const $ = (id) => document.getElementById(id);
-
   const el = {
-    fileNameChip: $('fileNameChip'),
-    saveBadge: $('saveBadge'),
-    saveText: $('saveText'),
-    undoBtn: $('undoBtn'),
+    fileNameLabel: $('fileNameLabel'),
+    statusPill: $('statusPill'),
     openBtn: $('openBtn'),
     fileInput: $('fileInput'),
-    copyBtn: $('copyBtn'),
+    commitBtn: $('commitBtn'),
+    historyBtn: $('historyBtn'),
     downloadBtn: $('downloadBtn'),
     shareBtn: $('shareBtn'),
-    changesSummary: $('changesSummary'),
-    searchInput: $('searchInput'),
-    searchClearBtn: $('searchClearBtn'),
-    textsOnlyToggle: $('textsOnlyToggle'),
-    expandAllBtn: $('expandAllBtn'),
-    collapseAllBtn: $('collapseAllBtn'),
-    treeRoot: $('treeRoot'),
-    dropOverlay: $('dropOverlay'),
+    editorRoot: $('editorRoot'),
+    commitModal: $('commitModal'),
+    commitNoteInput: $('commitNoteInput'),
+    commitDiffHint: $('commitDiffHint'),
+    closeCommitX: $('closeCommitX'),
+    cancelCommitBtn: $('cancelCommitBtn'),
+    confirmCommitBtn: $('confirmCommitBtn'),
+    historyModal: $('historyModal'),
+    versionList: $('versionList'),
+    closeHistoryX: $('closeHistoryX'),
+    closeHistoryBtn: $('closeHistoryBtn'),
     shareModal: $('shareModal'),
     shareUrlBox: $('shareUrlBox'),
-    shareMeta: $('shareMeta'),
+    shareHint: $('shareHint'),
     closeShareX: $('closeShareX'),
     closeShareBtn: $('closeShareBtn'),
-    copyShareUrlBtn: $('copyShareUrlBtn'),
+    copyShareBtn: $('copyShareBtn'),
+    dropOverlay: $('dropOverlay'),
     toast: $('toast')
   };
 
-  function deepClone(v) {
+  function clone(v) {
     return JSON.parse(JSON.stringify(v));
   }
 
-  function sanitizeName(name) {
-    const clean = String(name || 'fail').replace(/\.json$/i, '').replace(/[^\w\säöüõÄÖÜÕ\-]/g, '').trim();
-    return clean || 'fail';
-  }
-
-  function pathKey(path) {
-    return JSON.stringify(path);
+  function cleanName(name) {
+    const s = String(name || 'file').replace(/\.json$/i, '').replace(/[^\w\säöüõÄÖÜÕ\-]/g, '').trim();
+    return s || 'file';
   }
 
   function getByPath(root, path) {
     let cur = root;
-    for (const seg of path) {
-      if (cur === null || cur === undefined) return undefined;
-      cur = cur[seg];
-    }
+    for (const seg of path) cur = cur[seg];
     return cur;
   }
 
-  function setByPath(root, path, val) {
+  function setByPath(path, val) {
     if (path.length === 0) {
       state.data = val;
       return;
     }
-    const parent = getByPath(root, path.slice(0, -1));
+    const parent = getByPath(state.data, path.slice(0, -1));
     parent[path[path.length - 1]] = val;
   }
 
   function formatTime(ts) {
     try {
-      return new Date(ts).toLocaleTimeString('et-EE', { hour: '2-digit', minute: '2-digit' });
+      return new Date(ts).toLocaleString([], {
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
     } catch {
       return '';
     }
   }
 
   let toastTimer = null;
-  function showToast(msg) {
+  function toast(msg) {
     el.toast.textContent = msg;
     el.toast.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.toast.classList.remove('show'), 2500);
+    toastTimer = setTimeout(() => el.toast.classList.remove('show'), 2400);
   }
 
-  // Storage
-  function loadFromStorage() {
+  // Version helpers
+  function getCurrentVersion() {
+    return state.versions.find(v => v.id === state.currentVersionId) || state.versions[state.versions.length - 1];
+  }
+
+  function countTextDiffs(a, b) {
+    if (typeof a === 'string') return a === b ? 0 : 1;
+    if (Array.isArray(a)) {
+      let n = 0;
+      for (let i = 0; i < a.length; i++) {
+        n += countTextDiffs(a[i], Array.isArray(b) ? b[i] : undefined);
+      }
+      return n;
+    }
+    if (a && typeof a === 'object') {
+      let n = 0;
+      for (const k of Object.keys(a)) {
+        n += countTextDiffs(a[k], b && typeof b === 'object' ? b[k] : undefined);
+      }
+      return n;
+    }
+    return 0;
+  }
+
+  function hasUncommittedChanges() {
+    const curVer = getCurrentVersion();
+    if (!curVer) return false;
+    return JSON.stringify(state.data) !== JSON.stringify(curVer.data);
+  }
+
+  function updateHeader() {
+    el.fileNameLabel.textContent = state.name + '.json';
+    el.historyBtn.textContent = `History (${state.versions.length})`;
+    const dirty = hasUncommittedChanges();
+    const vNum = state.currentVersionId;
+    if (dirty) {
+      el.statusPill.textContent = `v${vNum} · Edited`;
+      el.statusPill.classList.add('dirty');
+    } else {
+      el.statusPill.textContent = `v${vNum} · Saved`;
+      el.statusPill.classList.remove('dirty');
+    }
+  }
+
+  // Persistence
+  function persistNow() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch {
+      toast('Browser storage full — download your JSON to back it up.');
+    }
+    updateHeader();
+  }
+
+  function scheduleSave() {
+    updateHeader();
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(persistNow, 200);
+  }
+
+  function initFreshFile(name, data, initialNote) {
+    state = {
+      name: cleanName(name),
+      data: clone(data),
+      currentVersionId: 1,
+      nextVersionId: 2,
+      versions: [{
+        id: 1,
+        note: initialNote || 'Initial version',
+        time: Date.now(),
+        data: clone(data)
+      }]
+    };
+    collapsedPaths.clear();
+    persistNow();
+    renderEditor();
+  }
+
+  function loadStorage() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (parsed && Object.prototype.hasOwnProperty.call(parsed, 'data')) {
-          state = {
-            name: sanitizeName(parsed.name || 'fail'),
-            data: parsed.data,
-            originalData: Object.prototype.hasOwnProperty.call(parsed, 'originalData')
-              ? parsed.originalData
-              : deepClone(parsed.data),
-            updatedAt: parsed.updatedAt || Date.now()
-          };
+        if (parsed && Array.isArray(parsed.versions) && parsed.versions.length > 0 && 'data' in parsed) {
+          state = parsed;
           return;
         }
       }
     } catch (e) {
-      console.warn('localStorage lugemine ebaõnnestus:', e);
+      console.warn('Storage read failed:', e);
     }
-    state = {
-      name: 'naidis',
-      data: deepClone(SAMPLE_DATA),
-      originalData: deepClone(SAMPLE_DATA),
-      updatedAt: Date.now()
-    };
+    initFreshFile('sample', SAMPLE_DATA, 'Initial version');
+  }
+
+  // Commit & Rollback
+  function commitVersion(note) {
+    const id = state.nextVersionId++;
+    const label = (note || '').trim() || `Saved snapshot`;
+    state.versions.push({
+      id,
+      note: label,
+      time: Date.now(),
+      data: clone(state.data)
+    });
+    state.currentVersionId = id;
     persistNow();
+    toast(`Saved v${id}`);
   }
 
-  function persistNow() {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      el.saveBadge.classList.remove('unsaved');
-      el.saveText.textContent = 'Salvestatud ' + formatTime(state.updatedAt);
-    } catch {
-      el.saveBadge.classList.add('unsaved');
-      el.saveText.textContent = 'Mälu täis';
-      showToast('Brauseri mälu on täis — laadi fail alla!');
+  function restoreVersion(targetId) {
+    const target = state.versions.find(v => v.id === targetId);
+    if (!target) return;
+
+    let backupNote = '';
+    if (hasUncommittedChanges()) {
+      const backupId = state.nextVersionId++;
+      state.versions.push({
+        id: backupId,
+        note: `Auto-saved before switching to v${targetId}`,
+        time: Date.now(),
+        data: clone(state.data)
+      });
+      backupNote = ` (unsaved edits backed up as v${backupId})`;
     }
+
+    state.data = clone(target.data);
+    state.currentVersionId = target.id;
+    persistNow();
+    renderEditor();
+    renderHistoryList();
+    toast(`Switched to v${target.id}${backupNote}`);
   }
 
-  function scheduleSave() {
-    state.updatedAt = Date.now();
-    el.saveBadge.classList.add('unsaved');
-    el.saveText.textContent = 'Salvestan...';
-    updateChangesSummary();
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(persistNow, 220);
-  }
-
-  // Undo
-  function pushUndo() {
-    undoStack.push(deepClone(state.data));
-    if (undoStack.length > 50) undoStack.shift();
-    el.undoBtn.disabled = false;
-  }
-
-  function doUndo() {
-    if (!undoStack.length) return;
-    state.data = undoStack.pop();
-    el.undoBtn.disabled = undoStack.length === 0;
-    scheduleSave();
-    renderTree();
-    showToast('Viimane muudatus võeti tagasi');
-  }
-
-  // Modified counter
-  function countModifiedStrings(cur, orig) {
-    if (typeof cur === 'string') {
-      return cur !== orig ? 1 : 0;
-    }
-    if (Array.isArray(cur)) {
-      let n = 0;
-      for (let i = 0; i < cur.length; i++) {
-        n += countModifiedStrings(cur[i], Array.isArray(orig) ? orig[i] : undefined);
-      }
-      return n;
-    }
-    if (cur && typeof cur === 'object') {
-      let n = 0;
-      for (const k of Object.keys(cur)) {
-        n += countModifiedStrings(cur[k], orig && typeof orig === 'object' ? orig[k] : undefined);
-      }
-      return n;
-    }
-    return 0;
-  }
-
-  function updateChangesSummary() {
-    const count = countModifiedStrings(state.data, state.originalData);
-    if (count === 0) {
-      el.changesSummary.textContent = 'Muudatusi pole';
-    } else if (count === 1) {
-      el.changesSummary.textContent = 'Muudetud: 1 tekst';
-    } else {
-      el.changesSummary.textContent = `Muudetud: ${count} teksti`;
-    }
-  }
-
-  // Helpers for filtering & searching
-  function containsEditableString(val) {
+  // Editor Rendering (only strings shown; structure completely locked)
+  function hasStrings(val) {
     if (typeof val === 'string') return true;
-    if (Array.isArray(val)) return val.some(containsEditableString);
-    if (val && typeof val === 'object') return Object.values(val).some(containsEditableString);
+    if (Array.isArray(val)) return val.some(hasStrings);
+    if (val && typeof val === 'object') return Object.values(val).some(hasStrings);
     return false;
   }
 
-  function countEditableStrings(val) {
-    if (typeof val === 'string') return 1;
-    if (Array.isArray(val)) return val.reduce((sum, item) => sum + countEditableStrings(item), 0);
-    if (val && typeof val === 'object') return Object.values(val).reduce((sum, item) => sum + countEditableStrings(item), 0);
-    return 0;
-  }
-
-  function nodeMatches(key, val, q) {
-    if (!q) return false;
-    if (key !== null && String(key).toLowerCase().includes(q)) return true;
-    if (typeof val === 'string' || typeof val === 'number' || typeof val === 'boolean') {
-      return String(val).toLowerCase().includes(q);
+  function itemLabel(obj, idx) {
+    if (obj && typeof obj === 'object' && !Array.isArray(obj)) {
+      const keys = ['name', 'title', 'label', 'nimi', 'pealkiri'];
+      for (const k of keys) {
+        if (typeof obj[k] === 'string' && obj[k].trim()) {
+          const s = obj[k].trim();
+          return `#${idx + 1} · ${s.length > 42 ? s.slice(0, 42) + '…' : s}`;
+        }
+      }
     }
-    return false;
-  }
-
-  function subtreeMatches(key, val, q) {
-    if (!q) return true;
-    if (nodeMatches(key, val, q)) return true;
-    if (Array.isArray(val)) return val.some(item => subtreeMatches(null, item, q));
-    if (val && typeof val === 'object') return Object.keys(val).some(k => subtreeMatches(k, val[k], q));
-    return false;
+    return `#${idx + 1}`;
   }
 
   function autoResize(ta) {
     ta.style.height = 'auto';
-    ta.style.height = Math.max(36, ta.scrollHeight) + 'px';
+    ta.style.height = Math.max(38, ta.scrollHeight) + 'px';
   }
 
-  function formatLockedValue(val) {
-    if (val === null) return 'tühi (null)';
-    if (typeof val === 'boolean') return val ? 'jah (true)' : 'ei (false)';
-    return String(val);
-  }
+  function buildTextField(label, value, path) {
+    const wrap = document.createElement('div');
+    wrap.className = 'field';
 
-  function previewLabelForObject(obj) {
-    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return '';
-    const priority = ['nimi', 'name', 'pealkiri', 'title', 'label', 'id'];
-    for (const k of priority) {
-      if (typeof obj[k] === 'string' && obj[k].trim()) return obj[k].trim();
-    }
-    for (const k of Object.keys(obj)) {
-      if (typeof obj[k] === 'string' && obj[k].trim()) return obj[k].trim();
-    }
-    if (obj.id !== undefined) return '#' + obj.id;
-    return '';
-  }
+    const lbl = document.createElement('label');
+    lbl.className = 'field-label';
+    lbl.textContent = label;
 
-  // Render Tree
-  function renderTree() {
-    el.fileNameChip.textContent = state.name + '.json';
-    updateChangesSummary();
-    el.treeRoot.innerHTML = '';
-
-    const q = searchQuery.trim().toLowerCase();
-    const data = state.data;
-
-    if (typeof data === 'string') {
-      const card = document.createElement('div');
-      card.className = 'card is-object expanded';
-      const body = document.createElement('div');
-      body.className = 'card-body';
-      body.appendChild(buildLeafRow('Tekst', data, [], false, 0, q));
-      card.appendChild(body);
-      el.treeRoot.appendChild(card);
-    } else if (data && typeof data === 'object') {
-      if (textsOnly && !containsEditableString(data)) {
-        const empty = document.createElement('div');
-        empty.className = 'card empty-note';
-        empty.textContent = 'Selles failis pole ühtegi tekstivälja.';
-        el.treeRoot.appendChild(empty);
-      } else {
-        el.treeRoot.appendChild(buildContainerCard(null, data, [], false, 0, q));
-      }
-    } else {
-      const card = document.createElement('div');
-      card.className = 'card empty-note';
-      card.textContent = 'Selle faili juurväärtus ei ole tekst ega struktuur, mida saaks muuta.';
-      el.treeRoot.appendChild(card);
-    }
-
-    // Resize all textareas once in DOM
-    requestAnimationFrame(() => {
-      el.treeRoot.querySelectorAll('.text-editor').forEach(autoResize);
-    });
-  }
-
-  function buildContainerCard(keyName, val, path, isArrayItem, index, q) {
-    const isArray = Array.isArray(val);
-    const isRoot = path.length === 0;
-    const pKey = pathKey(path);
-    const hasSearch = q.length > 0;
-    const isExpanded = hasSearch ? true : !collapsedPaths.has(pKey);
-
-    const card = document.createElement('div');
-    card.className = `card ${isArray ? 'is-array' : 'is-object'}${isExpanded ? ' expanded' : ''}`;
-
-    const header = document.createElement('div');
-    header.className = 'card-header';
-    header.addEventListener('click', () => {
-      if (collapsedPaths.has(pKey)) collapsedPaths.delete(pKey);
-      else collapsedPaths.add(pKey);
-      card.classList.toggle('expanded');
-      if (card.classList.contains('expanded')) {
-        card.querySelectorAll('.text-editor').forEach(autoResize);
-      }
+    const ta = document.createElement('textarea');
+    ta.className = 'field-input';
+    ta.rows = 1;
+    ta.value = value;
+    ta.addEventListener('input', () => {
+      setByPath(path, ta.value);
+      autoResize(ta);
+      scheduleSave();
     });
 
-    const chev = document.createElement('span');
-    chev.className = 'chevron';
-    chev.textContent = '▸';
-    header.appendChild(chev);
+    wrap.appendChild(lbl);
+    wrap.appendChild(ta);
+    return wrap;
+  }
 
-    if (isRoot) {
-      const title = document.createElement('span');
-      title.className = 'card-title';
-      title.textContent = state.name + '.json';
-      header.appendChild(title);
-    } else if (isArrayItem) {
-      const badge = document.createElement('span');
-      badge.className = 'index-pill';
-      badge.textContent = '#' + (index + 1);
-      header.appendChild(badge);
+  function buildSection(title, val, path, depth) {
+    const pKey = JSON.stringify(path);
+    const sec = document.createElement('div');
+    sec.className = 'section' + (depth === 0 ? ' section-box' : ' nested') + (collapsedPaths.has(pKey) ? ' collapsed' : '');
 
-      const preview = previewLabelForObject(val);
-      if (preview) {
-        const title = document.createElement('span');
-        title.className = 'card-title';
-        title.textContent = preview.length > 55 ? preview.slice(0, 55) + '…' : preview;
-        header.appendChild(title);
-      }
-    } else {
-      const title = document.createElement('span');
-      title.className = 'card-title';
-      title.textContent = keyName;
-      header.appendChild(title);
+    if (title !== null) {
+      const head = document.createElement('div');
+      head.className = 'section-header';
+      head.addEventListener('click', () => {
+        if (collapsedPaths.has(pKey)) collapsedPaths.delete(pKey);
+        else collapsedPaths.add(pKey);
+        sec.classList.toggle('collapsed');
+        if (!sec.classList.contains('collapsed')) {
+          sec.querySelectorAll('.field-input').forEach(autoResize);
+        }
+      });
+
+      const caret = document.createElement('span');
+      caret.className = 'caret';
+      caret.textContent = '▾';
+      const txt = document.createElement('span');
+      txt.textContent = title;
+      head.appendChild(caret);
+      head.appendChild(txt);
+      sec.appendChild(head);
     }
-
-    const txtCount = countEditableStrings(val);
-    const pill = document.createElement('span');
-    pill.className = 'count-pill';
-    pill.textContent = txtCount === 1 ? '1 tekst' : `${txtCount} teksti`;
-    header.appendChild(pill);
-
-    card.appendChild(header);
 
     const body = document.createElement('div');
-    body.className = 'card-body';
+    body.className = 'section-body';
+    if (title === null) body.style.marginTop = '0';
 
-    let visibleChildren = 0;
-
-    if (isArray) {
+    if (Array.isArray(val)) {
       val.forEach((item, i) => {
-        if (textsOnly && !containsEditableString(item)) return;
-        if (hasSearch && !subtreeMatches(null, item, q)) return;
-        visibleChildren++;
-        if (item && typeof item === 'object') {
-          body.appendChild(buildContainerCard(null, item, path.concat(i), true, i, q));
+        if (!hasStrings(item)) return;
+        if (typeof item === 'string') {
+          body.appendChild(buildTextField(`#${i + 1}`, item, path.concat(i)));
         } else {
-          body.appendChild(buildLeafRow(null, item, path.concat(i), true, i, q));
+          body.appendChild(buildSection(itemLabel(item, i), item, path.concat(i), depth + 1));
         }
       });
-    } else {
-      Object.keys(val).forEach((k, i) => {
+    } else if (val && typeof val === 'object') {
+      Object.keys(val).forEach(k => {
         const child = val[k];
-        if (textsOnly && !containsEditableString(child)) return;
-        if (hasSearch && !subtreeMatches(k, child, q)) return;
-        visibleChildren++;
-        if (child && typeof child === 'object') {
-          body.appendChild(buildContainerCard(k, child, path.concat(k), false, i, q));
+        if (!hasStrings(child)) return;
+        if (typeof child === 'string') {
+          body.appendChild(buildTextField(k, child, path.concat(k)));
         } else {
-          body.appendChild(buildLeafRow(k, child, path.concat(k), false, i, q));
+          body.appendChild(buildSection(k, child, path.concat(k), depth + 1));
         }
       });
     }
 
-    if (visibleChildren === 0) {
+    sec.appendChild(body);
+    return sec;
+  }
+
+  function renderEditor() {
+    updateHeader();
+    el.editorRoot.innerHTML = '';
+    const data = state.data;
+
+    if (!hasStrings(data)) {
       const empty = document.createElement('div');
-      empty.className = 'empty-note';
-      empty.textContent = hasSearch ? 'Otsingule vastavaid välju ei leitud.' : 'Muudetavaid tekste pole.';
-      body.appendChild(empty);
+      empty.className = 'empty';
+      empty.textContent = 'No editable text fields found in this JSON file.';
+      el.editorRoot.appendChild(empty);
+      return;
     }
 
-    card.appendChild(body);
-    return card;
-  }
-
-  function buildLeafRow(keyName, val, path, isArrayItem, index, q) {
-    const isString = typeof val === 'string';
-    const origVal = getByPath(state.originalData, path);
-    const isModified = isString && val !== origVal;
-    const isHit = q ? nodeMatches(keyName, val, q) : false;
-
-    const row = document.createElement('div');
-    row.className = 'field-row'
-      + (isString ? '' : ' readonly-row')
-      + (isModified ? ' modified' : '')
-      + (isHit ? ' search-hit' : '');
-
-    // Key label (read-only)
-    const keyDiv = document.createElement('div');
-    keyDiv.className = 'field-key';
-
-    const dot = document.createElement('span');
-    dot.className = 'mod-dot';
-    dot.title = 'Seda teksti on muudetud';
-    keyDiv.appendChild(dot);
-
-    const lbl = document.createElement('span');
-    lbl.textContent = isArrayItem ? `#${index + 1}` : keyName;
-    keyDiv.appendChild(lbl);
-    row.appendChild(keyDiv);
-
-    // Value area
-    const ctrl = document.createElement('div');
-    ctrl.className = 'field-control';
-
-    if (isString) {
-      const ta = document.createElement('textarea');
-      ta.className = 'text-editor';
-      ta.rows = 1;
-      ta.value = val;
-      ta.placeholder = 'Sisesta tekst...';
-
-      ta.addEventListener('focus', () => { ta._snapTaken = false; });
-      ta.addEventListener('input', () => {
-        if (!ta._snapTaken) {
-          pushUndo();
-          ta._snapTaken = true;
-        }
-        setByPath(state.data, path, ta.value);
-        autoResize(ta);
-        row.classList.toggle('modified', ta.value !== getByPath(state.originalData, path));
-        scheduleSave();
-      });
-
-      const rev = document.createElement('button');
-      rev.type = 'button';
-      rev.className = 'revert-btn';
-      rev.textContent = '↺';
-      rev.title = 'Taasta algne tekst';
-      rev.addEventListener('click', () => {
-        const original = getByPath(state.originalData, path);
-        if (typeof original !== 'string') return;
-        pushUndo();
-        setByPath(state.data, path, original);
-        ta.value = original;
-        autoResize(ta);
-        row.classList.remove('modified');
-        scheduleSave();
-        showToast('Algne tekst taastati');
-      });
-
-      ctrl.appendChild(ta);
-      ctrl.appendChild(rev);
+    if (typeof data === 'string') {
+      const box = document.createElement('div');
+      box.className = 'section-box';
+      box.appendChild(buildTextField('Text', data, []));
+      el.editorRoot.appendChild(box);
+    } else if (Array.isArray(data)) {
+      el.editorRoot.appendChild(buildSection(null, data, [], 0));
     } else {
-      const badge = document.createElement('span');
-      badge.className = 'locked-value';
-      badge.title = 'See väli pole tekst ja on lukustatud';
-      badge.textContent = '🔒 ' + formatLockedValue(val);
-      ctrl.appendChild(badge);
+      // Top-level primitives in one clean box, top-level groups as their own clean boxes
+      const topPrimitives = Object.keys(data).filter(k => typeof data[k] === 'string');
+      if (topPrimitives.length > 0) {
+        const box = document.createElement('div');
+        box.className = 'section section-box';
+        const body = document.createElement('div');
+        body.className = 'section-body';
+        body.style.marginTop = '0';
+        topPrimitives.forEach(k => body.appendChild(buildTextField(k, data[k], [k])));
+        box.appendChild(body);
+        el.editorRoot.appendChild(box);
+      }
+
+      Object.keys(data).forEach(k => {
+        const child = data[k];
+        if (child && typeof child === 'object' && hasStrings(child)) {
+          el.editorRoot.appendChild(buildSection(k, child, [k], 0));
+        }
+      });
     }
 
-    row.appendChild(ctrl);
-    return row;
+    requestAnimationFrame(() => {
+      el.editorRoot.querySelectorAll('.field-input').forEach(autoResize);
+    });
   }
 
-  // File Import
-  function loadNewJson(name, parsedData, toastMsg) {
-    state = {
-      name: sanitizeName(name),
-      data: parsedData,
-      originalData: deepClone(parsedData),
-      updatedAt: Date.now()
-    };
-    undoStack = [];
-    el.undoBtn.disabled = true;
-    collapsedPaths.clear();
-    persistNow();
-    renderTree();
-    if (toastMsg) showToast(toastMsg);
+  // History Modal
+  function renderHistoryList() {
+    el.versionList.innerHTML = '';
+    const list = [...state.versions].reverse();
+
+    list.forEach(ver => {
+      const isCur = ver.id === state.currentVersionId;
+      const item = document.createElement('div');
+      item.className = 'version-item' + (isCur ? ' current' : '');
+
+      const info = document.createElement('div');
+      info.className = 'version-info';
+
+      const title = document.createElement('div');
+      title.className = 'version-title';
+      title.textContent = `v${ver.id} — ${ver.note}`;
+      if (isCur) {
+        const badge = document.createElement('span');
+        badge.className = 'version-badge';
+        badge.textContent = hasUncommittedChanges() ? 'Base' : 'Current';
+        title.appendChild(badge);
+      }
+
+      const sub = document.createElement('div');
+      sub.className = 'version-sub';
+      sub.textContent = formatTime(ver.time);
+
+      info.appendChild(title);
+      info.appendChild(sub);
+      item.appendChild(info);
+
+      if (!isCur || hasUncommittedChanges()) {
+        const btn = document.createElement('button');
+        btn.className = 'btn';
+        btn.textContent = isCur ? 'Reset' : 'Restore';
+        btn.addEventListener('click', () => restoreVersion(ver.id));
+        item.appendChild(btn);
+      }
+
+      el.versionList.appendChild(item);
+    });
   }
 
-  function importFile(file) {
+  // Import file
+  function openFile(file) {
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
       try {
         const parsed = JSON.parse(String(reader.result));
-        loadNewJson(file.name, parsed, `Avati "${file.name}"`);
+        initFreshFile(file.name, parsed, 'Opened from file');
+        toast(`Opened ${file.name}`);
       } catch {
-        showToast('Viga: see fail ei ole korrektne JSON.');
+        toast('Could not open: invalid JSON file.');
       }
     };
     reader.readAsText(file);
   }
 
-  // Share Link Compression (#json=gz:... / #json=b64:...)
-  function bytesToBase64Url(bytes) {
+  // Share link (#json=gz:... or #json=b64:...)
+  function toBase64Url(bytes) {
     let bin = '';
-    const chunk = 0x8000;
-    for (let i = 0; i < bytes.length; i += chunk) {
-      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    for (let i = 0; i < bytes.length; i += 0x8000) {
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
     }
     return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   }
 
-  function base64UrlToBytes(str) {
+  function fromBase64Url(str) {
     let b64 = str.replace(/-/g, '+').replace(/_/g, '/');
     while (b64.length % 4) b64 += '=';
     const bin = atob(b64);
@@ -1217,111 +941,103 @@
     return bytes;
   }
 
-  async function encodePayload(obj) {
+  async function encodeShare(obj) {
     const bytes = new TextEncoder().encode(JSON.stringify(obj));
     if (typeof CompressionStream !== 'undefined') {
       try {
         const cs = new CompressionStream('gzip');
-        const writer = cs.writable.getWriter();
-        writer.write(bytes);
-        writer.close();
-        const compressed = new Uint8Array(await new Response(cs.readable).arrayBuffer());
-        return 'gz:' + bytesToBase64Url(compressed);
-      } catch (e) {
-        console.warn('Gzip fallback:', e);
-      }
+        const w = cs.writable.getWriter();
+        w.write(bytes);
+        w.close();
+        const out = new Uint8Array(await new Response(cs.readable).arrayBuffer());
+        return 'gz:' + toBase64Url(out);
+      } catch {}
     }
-    return 'b64:' + bytesToBase64Url(bytes);
+    return 'b64:' + toBase64Url(bytes);
   }
 
-  async function decodePayload(encoded) {
+  async function decodeShare(encoded) {
     let bytes;
     if (encoded.startsWith('gz:')) {
-      if (typeof DecompressionStream === 'undefined') {
-        throw new Error('Brauser ei toeta gzip lahtipakkimist.');
-      }
       const ds = new DecompressionStream('gzip');
-      const writer = ds.writable.getWriter();
-      writer.write(base64UrlToBytes(encoded.slice(3)));
-      writer.close();
+      const w = ds.writable.getWriter();
+      w.write(fromBase64Url(encoded.slice(3)));
+      w.close();
       bytes = new Uint8Array(await new Response(ds.readable).arrayBuffer());
     } else if (encoded.startsWith('b64:')) {
-      bytes = base64UrlToBytes(encoded.slice(4));
+      bytes = fromBase64Url(encoded.slice(4));
     } else {
-      bytes = base64UrlToBytes(encoded);
+      bytes = fromBase64Url(encoded);
     }
     return JSON.parse(new TextDecoder().decode(bytes));
   }
 
-  async function checkShareHash() {
+  async function checkHash() {
     const hash = window.location.hash || '';
     if (!hash.startsWith('#json=')) return false;
     try {
-      const payload = await decodePayload(hash.slice('#json='.length));
-      let name = 'jagatud-fail';
+      const payload = await decodeShare(hash.slice('#json='.length));
+      let name = 'shared';
       let data = payload;
-      if (payload && typeof payload === 'object' && !Array.isArray(payload) && (Object.prototype.hasOwnProperty.call(payload, '__txtjson_v1') || Object.prototype.hasOwnProperty.call(payload, '__easyjson_v1'))) {
-        name = payload.name || 'jagatud-fail';
+      if (payload && typeof payload === 'object' && !Array.isArray(payload) && 'data' in payload && ('__sjson' in payload || '__txtjson_v1' in payload || '__easyjson_v1' in payload)) {
+        name = payload.name || 'shared';
         data = payload.data;
       }
-      loadNewJson(name, data, `Laaditi jagatud fail "${sanitizeName(name)}.json"`);
+      initFreshFile(name, data, 'Opened from shared link');
       history.replaceState(null, '', window.location.pathname + window.location.search);
+      toast(`Loaded ${cleanName(name)}.json from link`);
       return true;
     } catch {
-      showToast('Jagatud lingist ei õnnestunud faili lugeda.');
+      toast('Could not load JSON from link.');
       return false;
     }
   }
 
-  async function openShareModal() {
-    const encoded = await encodePayload({ __txtjson_v1: 1, name: state.name, data: state.data });
-    const url = window.location.href.split('#')[0] + '#json=' + encoded;
-    el.shareUrlBox.value = url;
-
-    let info = `Lingi pikkus: ${url.length.toLocaleString('et-EE')} tähemärki.`;
-    if (url.length > 8000) {
-      info += ' ⚠️ Fail on üsna suur — mõned sõnumirakendused võivad väga pikki linke lühendada. Suurema faili korral kasuta "Laadi alla".';
-    }
-    el.shareMeta.textContent = info;
-    el.shareModal.classList.add('open');
-
-    try {
-      await navigator.clipboard.writeText(url);
-      showToast('Jagamislink kopeeriti lõikelauale!');
-    } catch {
-      el.shareUrlBox.select();
-    }
-  }
-
-  // Event Listeners
-  el.undoBtn.addEventListener('click', doUndo);
-
-  document.addEventListener('keydown', (e) => {
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
-      const tag = document.activeElement && document.activeElement.tagName;
-      if (tag !== 'INPUT' && tag !== 'TEXTAREA') {
-        e.preventDefault();
-        doUndo();
-      }
-    }
-  });
-
+  // Events
   el.openBtn.addEventListener('click', () => el.fileInput.click());
   el.fileInput.addEventListener('change', (e) => {
-    importFile(e.target.files[0]);
+    openFile(e.target.files[0]);
     e.target.value = '';
   });
 
-  el.copyBtn.addEventListener('click', async () => {
-    const jsonText = JSON.stringify(state.data, null, 2);
-    try {
-      await navigator.clipboard.writeText(jsonText);
-      showToast('JSON kopeeriti lõikelauale!');
-    } catch {
-      showToast('Kopeerimine ebaõnnestus — kasuta "Laadi alla".');
+  // Commit modal
+  const closeCommit = () => el.commitModal.classList.remove('open');
+  el.commitBtn.addEventListener('click', () => {
+    const curVer = getCurrentVersion();
+    const diffs = curVer ? countTextDiffs(state.data, curVer.data) : 0;
+    el.commitNoteInput.value = '';
+    el.commitDiffHint.textContent = diffs === 0
+      ? `No text changes since v${state.currentVersionId} (you can still save a snapshot).`
+      : `${diffs} text ${diffs === 1 ? 'field' : 'fields'} changed since v${state.currentVersionId}.`;
+    el.commitModal.classList.add('open');
+    setTimeout(() => el.commitNoteInput.focus(), 30);
+  });
+  el.closeCommitX.addEventListener('click', closeCommit);
+  el.cancelCommitBtn.addEventListener('click', closeCommit);
+  el.commitModal.addEventListener('click', (e) => { if (e.target === el.commitModal) closeCommit(); });
+  el.confirmCommitBtn.addEventListener('click', () => {
+    commitVersion(el.commitNoteInput.value);
+    closeCommit();
+  });
+  el.commitNoteInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      commitVersion(el.commitNoteInput.value);
+      closeCommit();
     }
   });
 
+  // History modal
+  const closeHistory = () => el.historyModal.classList.remove('open');
+  el.historyBtn.addEventListener('click', () => {
+    renderHistoryList();
+    el.historyModal.classList.add('open');
+  });
+  el.closeHistoryX.addEventListener('click', closeHistory);
+  el.closeHistoryBtn.addEventListener('click', closeHistory);
+  el.historyModal.addEventListener('click', (e) => { if (e.target === el.historyModal) closeHistory(); });
+
+  // Download
   el.downloadBtn.addEventListener('click', () => {
     const blob = new Blob([JSON.stringify(state.data, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
@@ -1329,88 +1045,62 @@
     a.download = state.name + '.json';
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    showToast(`Alla laaditud: ${a.download}`);
+    toast(`Downloaded ${a.download}`);
   });
 
-  el.shareBtn.addEventListener('click', openShareModal);
+  // Share
   const closeShare = () => el.shareModal.classList.remove('open');
+  el.shareBtn.addEventListener('click', async () => {
+    const encoded = await encodeShare({ __sjson: 1, name: state.name, data: state.data });
+    const url = window.location.href.split('#')[0] + '#json=' + encoded;
+    el.shareUrlBox.value = url;
+    el.shareHint.textContent = url.length > 8000
+      ? 'This file is large — some messaging apps may shorten very long links. Use Download if needed.'
+      : 'Anyone with this link gets a copy of the current version.';
+    el.shareModal.classList.add('open');
+    try {
+      await navigator.clipboard.writeText(url);
+      toast('Share link copied!');
+    } catch {
+      el.shareUrlBox.select();
+    }
+  });
   el.closeShareX.addEventListener('click', closeShare);
   el.closeShareBtn.addEventListener('click', closeShare);
   el.shareModal.addEventListener('click', (e) => { if (e.target === el.shareModal) closeShare(); });
-  el.copyShareUrlBtn.addEventListener('click', async () => {
+  el.copyShareBtn.addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(el.shareUrlBox.value);
-      showToast('Link kopeeritud!');
+      toast('Link copied!');
     } catch {
       el.shareUrlBox.select();
       document.execCommand('copy');
-      showToast('Link kopeeritud!');
+      toast('Link copied!');
     }
-  });
-
-  el.searchInput.addEventListener('input', () => {
-    searchQuery = el.searchInput.value;
-    el.searchClearBtn.classList.toggle('visible', searchQuery.length > 0);
-    renderTree();
-  });
-  el.searchClearBtn.addEventListener('click', () => {
-    searchQuery = '';
-    el.searchInput.value = '';
-    el.searchClearBtn.classList.remove('visible');
-    renderTree();
-  });
-
-  el.textsOnlyToggle.addEventListener('change', () => {
-    textsOnly = el.textsOnlyToggle.checked;
-    renderTree();
-  });
-
-  el.expandAllBtn.addEventListener('click', () => {
-    collapsedPaths.clear();
-    renderTree();
-  });
-  el.collapseAllBtn.addEventListener('click', () => {
-    collapsedPaths.clear();
-    const walk = (val, path) => {
-      if (path.length > 0 && val && typeof val === 'object') {
-        collapsedPaths.add(pathKey(path));
-      }
-      if (Array.isArray(val)) val.forEach((v, i) => walk(v, path.concat(i)));
-      else if (val && typeof val === 'object') Object.keys(val).forEach(k => walk(val[k], path.concat(k)));
-    };
-    walk(state.data, []);
-    renderTree();
   });
 
   // Drag & Drop
   let dragDepth = 0;
-  window.addEventListener('dragenter', (e) => {
-    e.preventDefault();
-    dragDepth++;
-    el.dropOverlay.classList.add('active');
-  });
+  window.addEventListener('dragenter', (e) => { e.preventDefault(); dragDepth++; el.dropOverlay.classList.add('active'); });
   window.addEventListener('dragover', (e) => e.preventDefault());
-  window.addEventListener('dragleave', () => {
-    dragDepth = Math.max(0, dragDepth - 1);
-    if (dragDepth === 0) el.dropOverlay.classList.remove('active');
-  });
+  window.addEventListener('dragleave', () => { dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) el.dropOverlay.classList.remove('active'); });
   window.addEventListener('drop', (e) => {
     e.preventDefault();
     dragDepth = 0;
     el.dropOverlay.classList.remove('active');
-    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
-      importFile(e.dataTransfer.files[0]);
-    }
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) openFile(e.dataTransfer.files[0]);
   });
 
-  window.addEventListener('hashchange', () => { checkShareHash(); });
+  window.addEventListener('resize', () => {
+    el.editorRoot.querySelectorAll('.field-input').forEach(autoResize);
+  });
+  window.addEventListener('hashchange', () => { checkHash(); });
 
+  // Init
   async function init() {
-    loadFromStorage();
-    const loadedShare = await checkShareHash();
-    if (!loadedShare) {
-      renderTree();
-    }
+    loadStorage();
+    const fromHash = await checkHash();
+    if (!fromHash) renderEditor();
   }
 
   init();
