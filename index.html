@@ -20,6 +20,10 @@
     --green-soft: #f0fdf4;
     --amber: #b45309;
     --amber-soft: #fffbeb;
+    --hl: #fef08a;
+    --hl-active: #fde047;
+    --danger: #dc2626;
+    --danger-soft: #fef2f2;
     --radius: 10px;
     --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
     --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -71,7 +75,7 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    max-width: 210px;
+    max-width: 200px;
   }
 
   .status-pill {
@@ -96,7 +100,7 @@
   }
 
   .btn {
-    padding: 7px 12px;
+    padding: 7px 11px;
     border-radius: 8px;
     border: 1px solid var(--border);
     background: var(--card);
@@ -123,12 +127,34 @@
     background: var(--primary-hover);
     border-color: var(--primary-hover);
   }
+  .btn-sm {
+    padding: 4px 8px;
+    font-size: 12px;
+  }
+  .btn-danger-ghost {
+    border-color: transparent;
+    background: transparent;
+    color: var(--muted);
+    padding: 3px 6px;
+    font-size: 12px;
+  }
+  .btn-danger-ghost:hover {
+    background: var(--danger-soft);
+    color: var(--danger);
+    border-color: transparent;
+  }
 
   /* Main Editor */
   .main {
     max-width: 780px;
     margin: 0 auto;
-    padding: 20px 16px 60px;
+    padding: 18px 16px 64px;
+  }
+
+  .tip-bar {
+    font-size: 12.5px;
+    color: var(--muted);
+    margin: 0 0 14px 2px;
   }
 
   .section {
@@ -178,13 +204,30 @@
     margin-top: 10px;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 14px;
   }
 
+  /* Field & Synchronized Highlight Layer */
   .field {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 5px;
+    scroll-margin-top: 84px;
+  }
+  .field.flash {
+    animation: fieldFlash 1.2s ease;
+  }
+  @keyframes fieldFlash {
+    0% { background: #fef9c3; border-radius: 8px; }
+    100% { background: transparent; }
+  }
+
+  .field-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 24px;
   }
 
   .field-label {
@@ -194,15 +237,78 @@
     word-break: break-word;
   }
 
+  .sel-comment-btn {
+    display: none;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 9px;
+    border-radius: 99px;
+    border: 1px solid #facc15;
+    background: #fef9c3;
+    color: #854d0e;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    max-width: 240px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .sel-comment-btn.visible { display: inline-flex; }
+  .sel-comment-btn:hover { background: #fef08a; }
+
+  .editor-wrap {
+    position: relative;
+    background: var(--card);
+    border-radius: 8px;
+  }
+
+  /* Mirror backdrop MUST match textarea typography and box metrics identically */
+  .hl-backdrop,
   .field-input {
     width: 100%;
     min-height: 38px;
     padding: 8px 11px;
-    border: 1px solid var(--border);
     border-radius: 8px;
-    background: var(--card);
+    font-family: var(--font);
     font-size: 14.5px;
+    font-weight: 400;
     line-height: 1.45;
+    letter-spacing: normal;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    box-sizing: border-box;
+  }
+
+  .hl-backdrop {
+    position: absolute;
+    inset: 0;
+    border: 1px solid transparent;
+    color: transparent;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 0;
+  }
+
+  .hl-backdrop mark {
+    background: var(--hl);
+    color: transparent;
+    border-radius: 3px;
+    padding: 0;
+    margin: 0;
+  }
+  .hl-backdrop mark.active {
+    background: var(--hl-active);
+    box-shadow: 0 0 0 1px #eab308;
+  }
+
+  .field-input {
+    position: relative;
+    z-index: 1;
+    display: block;
+    border: 1px solid var(--border);
+    background: transparent;
     resize: none;
     overflow: hidden;
     outline: none;
@@ -211,6 +317,61 @@
   .field-input:focus {
     border-color: var(--border-focus);
     box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  }
+
+  /* Inline Comment Chips under each field */
+  .inline-comments {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin-top: 2px;
+  }
+
+  .inline-comment {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 9px;
+    border-radius: 7px;
+    background: var(--amber-soft);
+    border: 1px solid #fde68a;
+    font-size: 12.5px;
+    cursor: pointer;
+    transition: border-color 0.12s, background 0.12s;
+  }
+  .inline-comment:hover {
+    border-color: #f59e0b;
+    background: #fef3c7;
+  }
+
+  .inline-comment-body {
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px;
+  }
+
+  .quote-chip {
+    background: var(--hl);
+    color: #713f12;
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-weight: 600;
+    font-size: 12px;
+    max-width: 100%;
+    word-break: break-word;
+  }
+  .quote-chip.detached {
+    background: var(--muted-bg);
+    color: var(--muted);
+    text-decoration: line-through;
+  }
+
+  .comment-text {
+    color: var(--text);
+    word-break: break-word;
   }
 
   .empty {
@@ -227,7 +388,7 @@
     position: fixed;
     inset: 0;
     z-index: 60;
-    background: rgba(15, 23, 42, 0.4);
+    background: rgba(15, 23, 42, 0.42);
     display: none;
     place-items: center;
     padding: 16px;
@@ -238,8 +399,8 @@
     background: var(--card);
     border-radius: 12px;
     width: 100%;
-    max-width: 460px;
-    max-height: 82vh;
+    max-width: 500px;
+    max-height: 84vh;
     display: flex;
     flex-direction: column;
     box-shadow: 0 20px 40px rgba(15, 23, 42, 0.18);
@@ -247,11 +408,12 @@
   }
 
   .modal-head {
-    padding: 14px 16px;
+    padding: 13px 16px;
     border-bottom: 1px solid var(--border);
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 8px;
   }
   .modal-head h3 {
     margin: 0;
@@ -267,30 +429,59 @@
   }
 
   .modal-foot {
-    padding: 12px 16px;
+    padding: 11px 16px;
     border-top: 1px solid var(--border);
     background: var(--bg);
     display: flex;
+    flex-wrap: wrap;
     justify-content: flex-end;
     gap: 8px;
   }
 
-  .note-input {
+  .note-input,
+  .comment-textarea {
     width: 100%;
     padding: 9px 11px;
     border: 1px solid var(--border);
     border-radius: 8px;
     outline: none;
   }
-  .note-input:focus {
+  .comment-textarea {
+    min-height: 86px;
+    resize: vertical;
+  }
+  .note-input:focus,
+  .comment-textarea:focus {
     border-color: var(--border-focus);
     box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
   }
 
-  /* Version List */
-  .version-item {
+  .quote-preview-box {
+    padding: 9px 11px;
+    border-radius: 8px;
+    background: var(--amber-soft);
+    border: 1px solid #fde68a;
+    font-size: 13px;
+  }
+  .quote-preview-path {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-bottom: 4px;
+    word-break: break-all;
+  }
+  .quote-preview-text {
+    background: var(--hl);
+    padding: 1px 4px;
+    border-radius: 3px;
+    font-weight: 600;
+    color: #713f12;
+  }
+
+  /* Version & Comment List Items */
+  .list-item {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
     gap: 10px;
     padding: 10px 12px;
@@ -298,15 +489,16 @@
     border-radius: 8px;
     background: var(--bg);
   }
-  .version-item.current {
+  .list-item.current {
     background: var(--primary-soft);
     border-color: #bfdbfe;
   }
 
-  .version-info {
+  .list-info {
     min-width: 0;
+    flex: 1;
   }
-  .version-title {
+  .list-title {
     font-weight: 600;
     font-size: 13.5px;
     display: flex;
@@ -314,7 +506,7 @@
     gap: 6px;
     flex-wrap: wrap;
   }
-  .version-badge {
+  .badge {
     font-size: 11px;
     font-weight: 600;
     padding: 1px 7px;
@@ -322,11 +514,17 @@
     background: var(--primary);
     color: #fff;
   }
-  .version-sub {
+  .list-sub {
     font-size: 12px;
     color: var(--muted);
-    margin-top: 2px;
+    margin-top: 3px;
     word-break: break-word;
+  }
+  .mono-path {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--muted);
+    word-break: break-all;
   }
 
   .share-box {
@@ -340,6 +538,20 @@
     font-size: 12px;
     word-break: break-all;
     resize: none;
+  }
+
+  .check-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .check-row input {
+    accent-color: var(--primary);
+    width: 15px;
+    height: 15px;
   }
 
   /* Drag Overlay */
@@ -389,7 +601,10 @@
     .main { padding: 12px 10px 48px; }
     .section-box { padding: 12px; }
     .nested { padding-left: 10px; }
-    .field-input, .note-input { font-size: 16px; }
+    .hl-backdrop,
+    .field-input,
+    .note-input,
+    .comment-textarea { font-size: 16px; }
   }
 </style>
 </head>
@@ -406,19 +621,23 @@
     <input type="file" id="fileInput" accept=".json,application/json,text/plain" class="hidden">
     <button class="btn btn-primary" id="commitBtn">Save Version</button>
     <button class="btn" id="historyBtn">History (1)</button>
-    <button class="btn" id="downloadBtn">Download</button>
+    <button class="btn" id="commentsBtn">Comments (0)</button>
+    <button class="btn" id="downloadBtn">Download JSON</button>
     <button class="btn" id="shareBtn">Share</button>
   </div>
 </header>
 
-<main class="main" id="editorRoot"></main>
+<main class="main">
+  <p class="tip-bar">Edit any text below. Highlight words inside a text box to add a comment.</p>
+  <div id="editorRoot"></div>
+</main>
 
 <!-- Commit Version Modal -->
 <div class="backdrop" id="commitModal">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="commitTitle">
     <div class="modal-head">
       <h3 id="commitTitle">Save New Version</h3>
-      <button class="btn" id="closeCommitX">✕</button>
+      <button class="btn btn-sm" id="closeCommitX">✕</button>
     </div>
     <div class="modal-body">
       <input type="text" id="commitNoteInput" class="note-input" placeholder="Short note (optional), e.g. Updated intro text">
@@ -436,11 +655,49 @@
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="historyTitle">
     <div class="modal-head">
       <h3 id="historyTitle">Version History</h3>
-      <button class="btn" id="closeHistoryX">✕</button>
+      <button class="btn btn-sm" id="closeHistoryX">✕</button>
     </div>
     <div class="modal-body" id="versionList"></div>
     <div class="modal-foot">
       <button class="btn" id="closeHistoryBtn">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add / Edit Comment Modal -->
+<div class="backdrop" id="addCommentModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="addCommentTitle">
+    <div class="modal-head">
+      <h3 id="addCommentTitle">Add Comment</h3>
+      <button class="btn btn-sm" id="closeAddCommentX">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="quote-preview-box">
+        <div class="quote-preview-path" id="commentPathPreview"></div>
+        <div>"<span class="quote-preview-text" id="commentQuotePreview"></span>"</div>
+      </div>
+      <textarea id="commentBodyInput" class="comment-textarea" placeholder="Write your comment..."></textarea>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" id="cancelAddCommentBtn">Cancel</button>
+      <button class="btn btn-primary" id="saveCommentBtn">Save Comment</button>
+    </div>
+  </div>
+</div>
+
+<!-- All Comments Modal -->
+<div class="backdrop" id="commentsModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="commentsTitle">
+    <div class="modal-head">
+      <h3 id="commentsTitle">Comments</h3>
+      <button class="btn btn-sm" id="closeCommentsX">✕</button>
+    </div>
+    <div class="modal-body" id="commentsList"></div>
+    <div class="modal-foot">
+      <button class="btn" id="importCommentsBtn">Load Comments</button>
+      <input type="file" id="commentsFileInput" accept=".json,application/json,text/plain" class="hidden">
+      <button class="btn btn-primary" id="downloadCommentsBtn">Download Comments (.json)</button>
+      <button class="btn" id="closeCommentsBtn">Close</button>
     </div>
   </div>
 </div>
@@ -450,9 +707,13 @@
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
     <div class="modal-head">
       <h3 id="shareTitle">Share Link</h3>
-      <button class="btn" id="closeShareX">✕</button>
+      <button class="btn btn-sm" id="closeShareX">✕</button>
     </div>
     <div class="modal-body">
+      <label class="check-row hidden" id="shareCommentsRow">
+        <input type="checkbox" id="shareIncludeComments" checked>
+        <span id="shareCommentsLabel">Include comments</span>
+      </label>
       <textarea id="shareUrlBox" class="share-box" readonly></textarea>
       <div id="shareHint" style="font-size:12px;color:var(--muted);"></div>
     </div>
@@ -473,12 +734,12 @@
 (() => {
   'use strict';
 
-  const STORAGE_KEY = 'simple_json_text_versions_v1';
+  const STORAGE_KEY = 'simple_json_text_versions_v2';
 
   const SAMPLE_DATA = {
     header: {
       title: "Welcome",
-      subtitle: "Edit any text below. Structure stays safely locked.",
+      subtitle: "Edit any text below. Highlight words to leave a comment.",
       buttonText: "Get Started"
     },
     contact: {
@@ -497,11 +758,16 @@
     data: null,
     currentVersionId: 1,
     nextVersionId: 2,
-    versions: [] // [{ id, note, time, data }]
+    nextCommentId: 1,
+    versions: [],  // [{ id, note, time, data }]
+    comments: []   // [{ id, path, jsonPath, highlightedText, startOffset, endOffset, contextBefore, contextAfter, comment, versionId, createdAt }]
   };
 
   let collapsedPaths = new Set();
   let saveTimer = null;
+  let activeCommentId = null; // highlighted focus state
+  let pendingSelection = null; // { path, start, end, text } or { editId }
+  let fieldRegistry = new Map(); // pathKey -> { fieldEl, textarea, backdrop, selBtn, inlineList }
 
   const $ = (id) => document.getElementById(id);
   const el = {
@@ -511,6 +777,7 @@
     fileInput: $('fileInput'),
     commitBtn: $('commitBtn'),
     historyBtn: $('historyBtn'),
+    commentsBtn: $('commentsBtn'),
     downloadBtn: $('downloadBtn'),
     shareBtn: $('shareBtn'),
     editorRoot: $('editorRoot'),
@@ -524,7 +791,25 @@
     versionList: $('versionList'),
     closeHistoryX: $('closeHistoryX'),
     closeHistoryBtn: $('closeHistoryBtn'),
+    addCommentModal: $('addCommentModal'),
+    addCommentTitle: $('addCommentTitle'),
+    commentPathPreview: $('commentPathPreview'),
+    commentQuotePreview: $('commentQuotePreview'),
+    commentBodyInput: $('commentBodyInput'),
+    closeAddCommentX: $('closeAddCommentX'),
+    cancelAddCommentBtn: $('cancelAddCommentBtn'),
+    saveCommentBtn: $('saveCommentBtn'),
+    commentsModal: $('commentsModal'),
+    commentsList: $('commentsList'),
+    importCommentsBtn: $('importCommentsBtn'),
+    commentsFileInput: $('commentsFileInput'),
+    downloadCommentsBtn: $('downloadCommentsBtn'),
+    closeCommentsX: $('closeCommentsX'),
+    closeCommentsBtn: $('closeCommentsBtn'),
     shareModal: $('shareModal'),
+    shareCommentsRow: $('shareCommentsRow'),
+    shareIncludeComments: $('shareIncludeComments'),
+    shareCommentsLabel: $('shareCommentsLabel'),
     shareUrlBox: $('shareUrlBox'),
     shareHint: $('shareHint'),
     closeShareX: $('closeShareX'),
@@ -543,9 +828,37 @@
     return s || 'file';
   }
 
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+  }
+
+  function pathToKey(path) {
+    return JSON.stringify(path);
+  }
+
+  function pathToJsonPath(path) {
+    let out = '$';
+    for (const seg of path) {
+      if (typeof seg === 'number') {
+        out += `[${seg}]`;
+      } else if (/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(seg)) {
+        out += `.${seg}`;
+      } else {
+        out += `[${JSON.stringify(seg)}]`;
+      }
+    }
+    return out;
+  }
+
   function getByPath(root, path) {
     let cur = root;
-    for (const seg of path) cur = cur[seg];
+    for (const seg of path) {
+      if (cur === null || cur === undefined) return undefined;
+      cur = cur[seg];
+    }
     return cur;
   }
 
@@ -576,7 +889,7 @@
     el.toast.textContent = msg;
     el.toast.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.toast.classList.remove('show'), 2400);
+    toastTimer = setTimeout(() => el.toast.classList.remove('show'), 2500);
   }
 
   // Version helpers
@@ -612,6 +925,7 @@
   function updateHeader() {
     el.fileNameLabel.textContent = state.name + '.json';
     el.historyBtn.textContent = `History (${state.versions.length})`;
+    el.commentsBtn.textContent = `Comments (${state.comments.length})`;
     const dirty = hasUncommittedChanges();
     const vNum = state.currentVersionId;
     if (dirty) {
@@ -628,7 +942,7 @@
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {
-      toast('Browser storage full — download your JSON to back it up.');
+      toast('Browser storage full — download your files to back them up.');
     }
     updateHeader();
   }
@@ -639,22 +953,48 @@
     saveTimer = setTimeout(persistNow, 200);
   }
 
-  function initFreshFile(name, data, initialNote) {
+  function initFreshFile(name, data, initialNote, importedComments) {
+    const cleanComments = Array.isArray(importedComments) ? normalizeComments(importedComments) : [];
+    const maxCid = cleanComments.reduce((m, c) => {
+      const n = Number(String(c.id || '').replace(/\D/g, ''));
+      return Number.isFinite(n) && n > m ? n : m;
+    }, 0);
     state = {
       name: cleanName(name),
       data: clone(data),
       currentVersionId: 1,
       nextVersionId: 2,
+      nextCommentId: maxCid + 1,
       versions: [{
         id: 1,
         note: initialNote || 'Initial version',
         time: Date.now(),
         data: clone(data)
-      }]
+      }],
+      comments: cleanComments
     };
     collapsedPaths.clear();
+    activeCommentId = null;
     persistNow();
     renderEditor();
+  }
+
+  function normalizeComments(list) {
+    return list
+      .filter(c => c && Array.isArray(c.path) && typeof c.comment === 'string')
+      .map((c, idx) => ({
+        id: c.id || ('c' + (idx + 1)),
+        path: c.path,
+        jsonPath: c.jsonPath || pathToJsonPath(c.path),
+        highlightedText: String(c.highlightedText || ''),
+        startOffset: Number.isFinite(c.startOffset) ? c.startOffset : 0,
+        endOffset: Number.isFinite(c.endOffset) ? c.endOffset : 0,
+        contextBefore: String(c.contextBefore || ''),
+        contextAfter: String(c.contextAfter || ''),
+        comment: c.comment,
+        versionId: c.versionId || (typeof c.version === 'string' ? Number(c.version.replace(/\D/g, '')) || 1 : 1),
+        createdAt: c.createdAt || new Date().toISOString()
+      }));
   }
 
   function loadStorage() {
@@ -664,19 +1004,21 @@
         const parsed = JSON.parse(raw);
         if (parsed && Array.isArray(parsed.versions) && parsed.versions.length > 0 && 'data' in parsed) {
           state = parsed;
+          if (!Array.isArray(state.comments)) state.comments = [];
+          if (!state.nextCommentId) state.nextCommentId = state.comments.length + 1;
           return;
         }
       }
     } catch (e) {
       console.warn('Storage read failed:', e);
     }
-    initFreshFile('sample', SAMPLE_DATA, 'Initial version');
+    initFreshFile('sample', SAMPLE_DATA, 'Initial version', []);
   }
 
   // Commit & Rollback
   function commitVersion(note) {
     const id = state.nextVersionId++;
-    const label = (note || '').trim() || `Saved snapshot`;
+    const label = (note || '').trim() || 'Saved snapshot';
     state.versions.push({
       id,
       note: label,
@@ -712,6 +1054,282 @@
     toast(`Switched to v${target.id}${backupNote}`);
   }
 
+  // Highlight & Comment Range Tracking
+  function resolveCommentRange(c, currentText) {
+    if (typeof currentText !== 'string' || !c.highlightedText) return null;
+    const quote = c.highlightedText;
+    if (
+      c.startOffset >= 0 &&
+      c.endOffset <= currentText.length &&
+      currentText.slice(c.startOffset, c.endOffset) === quote
+    ) {
+      return { start: c.startOffset, end: c.endOffset };
+    }
+    // Fallback: re-anchor by finding the closest occurrence of the highlighted quote
+    let bestIdx = -1;
+    let bestDist = Infinity;
+    let from = 0;
+    while (from <= currentText.length) {
+      const idx = currentText.indexOf(quote, from);
+      if (idx === -1) break;
+      const dist = Math.abs(idx - (c.startOffset || 0));
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestIdx = idx;
+      }
+      from = idx + 1;
+    }
+    if (bestIdx !== -1) {
+      return { start: bestIdx, end: bestIdx + quote.length };
+    }
+    return null;
+  }
+
+  function shiftCommentsAfterEdit(pKey, oldVal, newVal) {
+    if (oldVal === newVal) return;
+    const fieldComments = state.comments.filter(c => pathToKey(c.path) === pKey);
+    if (!fieldComments.length) return;
+
+    // Minimal single-edit diff between oldVal and newVal
+    let prefix = 0;
+    const minLen = Math.min(oldVal.length, newVal.length);
+    while (prefix < minLen && oldVal[prefix] === newVal[prefix]) prefix++;
+
+    let oldEnd = oldVal.length;
+    let newEnd = newVal.length;
+    while (oldEnd > prefix && newEnd > prefix && oldVal[oldEnd - 1] === newVal[newEnd - 1]) {
+      oldEnd--;
+      newEnd--;
+    }
+    const delta = newVal.length - oldVal.length;
+
+    fieldComments.forEach(c => {
+      if (c.endOffset <= prefix) {
+        // Edit strictly after highlight
+      } else if (c.startOffset >= oldEnd) {
+        // Edit strictly before highlight
+        c.startOffset += delta;
+        c.endOffset += delta;
+      } else {
+        // Edit overlaps highlight — keep anchor reasonable
+        if (prefix <= c.startOffset && oldEnd >= c.endOffset) {
+          c.startOffset = prefix;
+          c.endOffset = newEnd;
+        } else {
+          if (prefix < c.startOffset) c.startOffset = Math.max(prefix, c.startOffset + delta);
+          c.endOffset = Math.max(c.startOffset, c.endOffset + delta);
+        }
+        const updatedQuote = newVal.slice(c.startOffset, c.endOffset);
+        if (updatedQuote.length > 0) c.highlightedText = updatedQuote;
+      }
+      c.contextBefore = newVal.slice(Math.max(0, c.startOffset - 24), c.startOffset);
+      c.contextAfter = newVal.slice(c.endOffset, Math.min(newVal.length, c.endOffset + 24));
+    });
+  }
+
+  function renderHighlightBackdrop(pKey) {
+    const reg = fieldRegistry.get(pKey);
+    if (!reg) return;
+    const text = reg.textarea.value;
+    const fieldComments = state.comments.filter(c => pathToKey(c.path) === pKey);
+
+    if (!fieldComments.length) {
+      reg.backdrop.textContent = text.endsWith('\n') ? text + '\u200b' : text;
+      return;
+    }
+
+    // Collect resolved ranges
+    const ranges = [];
+    fieldComments.forEach(c => {
+      const r = resolveCommentRange(c, text);
+      if (r && r.end > r.start) {
+        ranges.push({ start: r.start, end: r.end, active: c.id === activeCommentId });
+      }
+    });
+
+    if (!ranges.length) {
+      reg.backdrop.textContent = text.endsWith('\n') ? text + '\u200b' : text;
+      return;
+    }
+
+    // Split text into non-overlapping segments using event boundaries
+    const pts = new Set([0, text.length]);
+    ranges.forEach(r => { pts.add(r.start); pts.add(r.end); });
+    const sorted = Array.from(pts).sort((a, b) => a - b);
+
+    let html = '';
+    for (let i = 0; i < sorted.length - 1; i++) {
+      const s = sorted[i];
+      const e = sorted[i + 1];
+      if (e <= s) continue;
+      const chunk = escapeHtml(text.slice(s, e));
+      let isHl = false;
+      let isAct = false;
+      for (const r of ranges) {
+        if (r.start <= s && r.end >= e) {
+          isHl = true;
+          if (r.active) isAct = true;
+        }
+      }
+      if (isHl) {
+        html += `<mark${isAct ? ' class="active"' : ''}>${chunk}</mark>`;
+      } else {
+        html += chunk;
+      }
+    }
+    if (text.endsWith('\n')) html += '\u200b';
+    reg.backdrop.innerHTML = html;
+  }
+
+  function renderInlineComments(pKey) {
+    const reg = fieldRegistry.get(pKey);
+    if (!reg) return;
+    reg.inlineList.innerHTML = '';
+
+    const text = reg.textarea.value;
+    const fieldComments = state.comments.filter(c => pathToKey(c.path) === pKey);
+    if (!fieldComments.length) {
+      reg.inlineList.classList.add('hidden');
+      return;
+    }
+    reg.inlineList.classList.remove('hidden');
+
+    fieldComments.forEach(c => {
+      const resolved = resolveCommentRange(c, text);
+      const chip = document.createElement('div');
+      chip.className = 'inline-comment';
+
+      const body = document.createElement('div');
+      body.className = 'inline-comment-body';
+
+      const quote = document.createElement('span');
+      quote.className = 'quote-chip' + (resolved ? '' : ' detached');
+      const shortQ = c.highlightedText.length > 48 ? c.highlightedText.slice(0, 48) + '…' : c.highlightedText;
+      quote.textContent = `"${shortQ}"`;
+      if (!resolved) quote.title = 'Original highlighted text is no longer in this field';
+
+      const msg = document.createElement('span');
+      msg.className = 'comment-text';
+      msg.textContent = c.comment;
+
+      body.appendChild(quote);
+      body.appendChild(msg);
+      chip.appendChild(body);
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'btn btn-danger-ghost';
+      delBtn.textContent = '✕';
+      delBtn.title = 'Delete comment';
+      delBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        deleteComment(c.id);
+      });
+      chip.appendChild(delBtn);
+
+      chip.addEventListener('mouseenter', () => {
+        activeCommentId = c.id;
+        renderHighlightBackdrop(pKey);
+      });
+      chip.addEventListener('mouseleave', () => {
+        if (activeCommentId === c.id) {
+          activeCommentId = null;
+          renderHighlightBackdrop(pKey);
+        }
+      });
+      chip.addEventListener('click', () => openEditCommentModal(c.id));
+
+      reg.inlineList.appendChild(chip);
+    });
+  }
+
+  function refreshFieldCommentsUI(pKey) {
+    renderHighlightBackdrop(pKey);
+    renderInlineComments(pKey);
+    const reg = fieldRegistry.get(pKey);
+    if (reg) autoResize(reg.textarea);
+  }
+
+  function deleteComment(id) {
+    const target = state.comments.find(c => c.id === id);
+    if (!target) return;
+    const pKey = pathToKey(target.path);
+    state.comments = state.comments.filter(c => c.id !== id);
+    if (activeCommentId === id) activeCommentId = null;
+    persistNow();
+    refreshFieldCommentsUI(pKey);
+    if (el.commentsModal.classList.contains('open')) renderCommentsModalList();
+    toast('Comment deleted');
+  }
+
+  function openNewCommentModal(path, start, end, selectedText) {
+    pendingSelection = { mode: 'create', path, start, end, text: selectedText };
+    el.addCommentTitle.textContent = 'Add Comment';
+    el.commentPathPreview.textContent = pathToJsonPath(path);
+    el.commentQuotePreview.textContent = selectedText.length > 120 ? selectedText.slice(0, 120) + '…' : selectedText;
+    el.commentBodyInput.value = '';
+    el.addCommentModal.classList.add('open');
+    setTimeout(() => el.commentBodyInput.focus(), 30);
+  }
+
+  function openEditCommentModal(commentId) {
+    const c = state.comments.find(item => item.id === commentId);
+    if (!c) return;
+    pendingSelection = { mode: 'edit', id: c.id };
+    el.addCommentTitle.textContent = 'Edit Comment';
+    el.commentPathPreview.textContent = c.jsonPath;
+    el.commentQuotePreview.textContent = c.highlightedText.length > 120 ? c.highlightedText.slice(0, 120) + '…' : c.highlightedText;
+    el.commentBodyInput.value = c.comment;
+    el.addCommentModal.classList.add('open');
+    setTimeout(() => el.commentBodyInput.focus(), 30);
+  }
+
+  function savePendingComment() {
+    const commentText = el.commentBodyInput.value.trim();
+    if (!commentText) {
+      toast('Write a comment first.');
+      return;
+    }
+    if (!pendingSelection) return;
+
+    if (pendingSelection.mode === 'edit') {
+      const c = state.comments.find(item => item.id === pendingSelection.id);
+      if (c) {
+        c.comment = commentText;
+        persistNow();
+        refreshFieldCommentsUI(pathToKey(c.path));
+        if (el.commentsModal.classList.contains('open')) renderCommentsModalList();
+        toast('Comment updated');
+      }
+    } else {
+      const { path, start, end, text } = pendingSelection;
+      const fullVal = String(getByPath(state.data, path) || '');
+      const newComment = {
+        id: 'c' + (state.nextCommentId++),
+        path: clone(path),
+        jsonPath: pathToJsonPath(path),
+        highlightedText: text,
+        startOffset: start,
+        endOffset: end,
+        contextBefore: fullVal.slice(Math.max(0, start - 24), start),
+        contextAfter: fullVal.slice(end, Math.min(fullVal.length, end + 24)),
+        comment: commentText,
+        versionId: state.currentVersionId,
+        createdAt: new Date().toISOString()
+      };
+      state.comments.push(newComment);
+      persistNow();
+      const pKey = pathToKey(path);
+      refreshFieldCommentsUI(pKey);
+      const reg = fieldRegistry.get(pKey);
+      if (reg) reg.selBtn.classList.remove('visible');
+      toast('Comment added');
+    }
+
+    pendingSelection = null;
+    el.addCommentModal.classList.remove('open');
+  }
+
   // Editor Rendering (only strings shown; structure completely locked)
   function hasStrings(val) {
     if (typeof val === 'string') return true;
@@ -738,31 +1356,107 @@
     ta.style.height = Math.max(38, ta.scrollHeight) + 'px';
   }
 
+  function updateSelectionButton(ta, selBtn, path) {
+    const start = ta.selectionStart;
+    const end = ta.selectionEnd;
+    if (typeof start === 'number' && typeof end === 'number' && end > start) {
+      const selected = ta.value.slice(start, end);
+      if (selected.trim().length > 0) {
+        ta._lastSel = { start, end, text: selected };
+        const preview = selected.trim().length > 18 ? selected.trim().slice(0, 18) + '…' : selected.trim();
+        selBtn.textContent = `+ Comment "${preview}"`;
+        selBtn.classList.add('visible');
+        return;
+      }
+    }
+    ta._lastSel = null;
+    selBtn.classList.remove('visible');
+  }
+
   function buildTextField(label, value, path) {
+    const pKey = pathToKey(path);
     const wrap = document.createElement('div');
     wrap.className = 'field';
+
+    const top = document.createElement('div');
+    top.className = 'field-top';
 
     const lbl = document.createElement('label');
     lbl.className = 'field-label';
     lbl.textContent = label;
 
+    const selBtn = document.createElement('button');
+    selBtn.type = 'button';
+    selBtn.className = 'sel-comment-btn';
+    selBtn.textContent = '+ Comment';
+    // Capture selection before button click blurs textarea
+    selBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (ta._lastSel) {
+        openNewCommentModal(path, ta._lastSel.start, ta._lastSel.end, ta._lastSel.text);
+      }
+    });
+
+    top.appendChild(lbl);
+    top.appendChild(selBtn);
+
+    const editorWrap = document.createElement('div');
+    editorWrap.className = 'editor-wrap';
+
+    const backdrop = document.createElement('div');
+    backdrop.className = 'hl-backdrop';
+    backdrop.setAttribute('aria-hidden', 'true');
+
     const ta = document.createElement('textarea');
     ta.className = 'field-input';
     ta.rows = 1;
     ta.value = value;
+    ta._prevVal = value;
+    ta._pathKey = pKey;
+
     ta.addEventListener('input', () => {
-      setByPath(path, ta.value);
+      const oldVal = ta._prevVal;
+      const newVal = ta.value;
+      ta._prevVal = newVal;
+      setByPath(path, newVal);
+      shiftCommentsAfterEdit(pKey, oldVal, newVal);
       autoResize(ta);
+      renderHighlightBackdrop(pKey);
+      renderInlineComments(pKey);
+      updateSelectionButton(ta, selBtn, path);
       scheduleSave();
     });
 
-    wrap.appendChild(lbl);
-    wrap.appendChild(ta);
+    const syncSel = () => updateSelectionButton(ta, selBtn, path);
+    ta.addEventListener('select', syncSel);
+    ta.addEventListener('keyup', syncSel);
+    ta.addEventListener('mouseup', syncSel);
+    ta.addEventListener('touchend', () => setTimeout(syncSel, 20));
+    ta.addEventListener('blur', () => {
+      setTimeout(() => {
+        if (document.activeElement !== ta) selBtn.classList.remove('visible');
+      }, 160);
+    });
+
+    editorWrap.appendChild(backdrop);
+    editorWrap.appendChild(ta);
+
+    const inlineList = document.createElement('div');
+    inlineList.className = 'inline-comments hidden';
+
+    wrap.appendChild(top);
+    wrap.appendChild(editorWrap);
+    wrap.appendChild(inlineList);
+
+    fieldRegistry.set(pKey, { fieldEl: wrap, textarea: ta, backdrop, selBtn, inlineList, path });
+    renderHighlightBackdrop(pKey);
+    renderInlineComments(pKey);
+
     return wrap;
   }
 
   function buildSection(title, val, path, depth) {
-    const pKey = JSON.stringify(path);
+    const pKey = pathToKey(path);
     const sec = document.createElement('div');
     sec.className = 'section' + (depth === 0 ? ' section-box' : ' nested') + (collapsedPaths.has(pKey) ? ' collapsed' : '');
 
@@ -819,6 +1513,7 @@
 
   function renderEditor() {
     updateHeader();
+    fieldRegistry.clear();
     el.editorRoot.innerHTML = '';
     const data = state.data;
 
@@ -838,7 +1533,6 @@
     } else if (Array.isArray(data)) {
       el.editorRoot.appendChild(buildSection(null, data, [], 0));
     } else {
-      // Top-level primitives in one clean box, top-level groups as their own clean boxes
       const topPrimitives = Object.keys(data).filter(k => typeof data[k] === 'string');
       if (topPrimitives.length > 0) {
         const box = document.createElement('div');
@@ -864,6 +1558,192 @@
     });
   }
 
+  // Jump to highlighted field from Comments modal
+  function jumpToComment(c) {
+    // Expand any collapsed ancestor sections
+    for (let i = 1; i < c.path.length; i++) {
+      collapsedPaths.delete(pathToKey(c.path.slice(0, i)));
+    }
+    el.commentsModal.classList.remove('open');
+    activeCommentId = c.id;
+    renderEditor();
+
+    const pKey = pathToKey(c.path);
+    const reg = fieldRegistry.get(pKey);
+    if (!reg) {
+      toast('Field not found in current JSON.');
+      return;
+    }
+    reg.fieldEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    reg.fieldEl.classList.remove('flash');
+    void reg.fieldEl.offsetWidth;
+    reg.fieldEl.classList.add('flash');
+
+    const resolved = resolveCommentRange(c, reg.textarea.value);
+    if (resolved) {
+      reg.textarea.focus({ preventScroll: true });
+      reg.textarea.setSelectionRange(resolved.start, resolved.end);
+    }
+    setTimeout(() => {
+      if (activeCommentId === c.id) {
+        activeCommentId = null;
+        renderHighlightBackdrop(pKey);
+      }
+    }, 2400);
+  }
+
+  // Comments Overview Modal & Export/Import
+  function renderCommentsModalList() {
+    el.commentsList.innerHTML = '';
+    el.downloadCommentsBtn.disabled = state.comments.length === 0;
+
+    if (state.comments.length === 0) {
+      const empty = document.createElement('div');
+      empty.style.cssText = 'padding:20px 8px;text-align:center;color:var(--muted);font-size:13px;';
+      empty.textContent = 'No comments yet. Select any text in the editor and click "+ Comment".';
+      el.commentsList.appendChild(empty);
+      return;
+    }
+
+    state.comments.forEach(c => {
+      const currentVal = getByPath(state.data, c.path);
+      const resolved = typeof currentVal === 'string' ? resolveCommentRange(c, currentVal) : null;
+
+      const item = document.createElement('div');
+      item.className = 'list-item';
+
+      const info = document.createElement('div');
+      info.className = 'list-info';
+
+      const pathRow = document.createElement('div');
+      pathRow.className = 'mono-path';
+      pathRow.textContent = `${c.jsonPath} · v${c.versionId || 1}`;
+
+      const qRow = document.createElement('div');
+      qRow.style.marginTop = '4px';
+      const qSpan = document.createElement('span');
+      qSpan.className = 'quote-chip' + (resolved ? '' : ' detached');
+      qSpan.textContent = `"${c.highlightedText}"`;
+      qRow.appendChild(qSpan);
+
+      const textRow = document.createElement('div');
+      textRow.style.cssText = 'margin-top:5px;font-size:13.5px;word-break:break-word;';
+      textRow.textContent = c.comment;
+
+      const metaRow = document.createElement('div');
+      metaRow.className = 'list-sub';
+      metaRow.textContent = formatTime(c.createdAt) + (resolved ? '' : ' · Highlight text changed');
+
+      info.appendChild(pathRow);
+      info.appendChild(qRow);
+      info.appendChild(textRow);
+      info.appendChild(metaRow);
+      item.appendChild(info);
+
+      const btns = document.createElement('div');
+      btns.style.cssText = 'display:flex;flex-direction:column;gap:5px;flex-shrink:0;';
+
+      const goBtn = document.createElement('button');
+      goBtn.className = 'btn btn-sm';
+      goBtn.textContent = 'Show';
+      goBtn.addEventListener('click', () => jumpToComment(c));
+
+      const editBtn = document.createElement('button');
+      editBtn.className = 'btn btn-sm';
+      editBtn.textContent = 'Edit';
+      editBtn.addEventListener('click', () => openEditCommentModal(c.id));
+
+      const delBtn = document.createElement('button');
+      delBtn.className = 'btn btn-danger-ghost';
+      delBtn.textContent = 'Delete';
+      delBtn.addEventListener('click', () => deleteComment(c.id));
+
+      btns.appendChild(goBtn);
+      btns.appendChild(editBtn);
+      btns.appendChild(delBtn);
+      item.appendChild(btns);
+
+      el.commentsList.appendChild(item);
+    });
+  }
+
+  function buildCommentsExportPayload() {
+    return {
+      sourceFile: state.name + '.json',
+      version: 'v' + state.currentVersionId,
+      exportedAt: new Date().toISOString(),
+      comments: state.comments.map(c => {
+        const fieldValue = getByPath(state.data, c.path);
+        const resolved = typeof fieldValue === 'string' ? resolveCommentRange(c, fieldValue) : null;
+        const startOffset = resolved ? resolved.start : c.startOffset;
+        const endOffset = resolved ? resolved.end : c.endOffset;
+        return {
+          id: c.id,
+          jsonPath: c.jsonPath || pathToJsonPath(c.path),
+          path: c.path,
+          highlightedText: c.highlightedText,
+          startOffset,
+          endOffset,
+          contextBefore: typeof fieldValue === 'string' && resolved
+            ? fieldValue.slice(Math.max(0, startOffset - 24), startOffset)
+            : c.contextBefore,
+          contextAfter: typeof fieldValue === 'string' && resolved
+            ? fieldValue.slice(endOffset, Math.min(fieldValue.length, endOffset + 24))
+            : c.contextAfter,
+          fieldValue: typeof fieldValue === 'string' ? fieldValue : null,
+          comment: c.comment,
+          version: 'v' + (c.versionId || 1),
+          createdAt: c.createdAt
+        };
+      })
+    };
+  }
+
+  function downloadCommentsFile() {
+    const payload = buildCommentsExportPayload();
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = state.name + '-comments.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    toast(`Downloaded ${a.download}`);
+  }
+
+  function importCommentsFile(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result));
+        const incoming = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.comments) ? parsed.comments : null);
+        if (!incoming) {
+          toast('Invalid comments file format.');
+          return;
+        }
+        const normalized = normalizeComments(incoming);
+        const existingKeys = new Set(state.comments.map(c => `${pathToKey(c.path)}|${c.highlightedText}|${c.comment}`));
+        let added = 0;
+        normalized.forEach(c => {
+          const sig = `${pathToKey(c.path)}|${c.highlightedText}|${c.comment}`;
+          if (!existingKeys.has(sig)) {
+            c.id = 'c' + (state.nextCommentId++);
+            state.comments.push(c);
+            existingKeys.add(sig);
+            added++;
+          }
+        });
+        persistNow();
+        renderEditor();
+        renderCommentsModalList();
+        toast(added ? `Loaded ${added} comment${added === 1 ? '' : 's'}` : 'All comments from file are already loaded');
+      } catch {
+        toast('Could not read comments file.');
+      }
+    };
+    reader.readAsText(file);
+  }
+
   // History Modal
   function renderHistoryList() {
     el.versionList.innerHTML = '';
@@ -872,23 +1752,23 @@
     list.forEach(ver => {
       const isCur = ver.id === state.currentVersionId;
       const item = document.createElement('div');
-      item.className = 'version-item' + (isCur ? ' current' : '');
+      item.className = 'list-item' + (isCur ? ' current' : '');
 
       const info = document.createElement('div');
-      info.className = 'version-info';
+      info.className = 'list-info';
 
       const title = document.createElement('div');
-      title.className = 'version-title';
+      title.className = 'list-title';
       title.textContent = `v${ver.id} — ${ver.note}`;
       if (isCur) {
         const badge = document.createElement('span');
-        badge.className = 'version-badge';
+        badge.className = 'badge';
         badge.textContent = hasUncommittedChanges() ? 'Base' : 'Current';
         title.appendChild(badge);
       }
 
       const sub = document.createElement('div');
-      sub.className = 'version-sub';
+      sub.className = 'list-sub';
       sub.textContent = formatTime(ver.time);
 
       info.appendChild(title);
@@ -897,7 +1777,7 @@
 
       if (!isCur || hasUncommittedChanges()) {
         const btn = document.createElement('button');
-        btn.className = 'btn';
+        btn.className = 'btn btn-sm';
         btn.textContent = isCur ? 'Reset' : 'Restore';
         btn.addEventListener('click', () => restoreVersion(ver.id));
         item.appendChild(btn);
@@ -907,14 +1787,19 @@
     });
   }
 
-  // Import file
+  // Open JSON File
   function openFile(file) {
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
       try {
         const parsed = JSON.parse(String(reader.result));
-        initFreshFile(file.name, parsed, 'Opened from file');
+        // Detect if user accidentally dropped a comments export file
+        if (parsed && !Array.isArray(parsed) && typeof parsed.sourceFile === 'string' && Array.isArray(parsed.comments)) {
+          importCommentsFile(file);
+          return;
+        }
+        initFreshFile(file.name, parsed, 'Opened from file', []);
         toast(`Opened ${file.name}`);
       } catch {
         toast('Could not open: invalid JSON file.');
@@ -979,13 +1864,15 @@
       const payload = await decodeShare(hash.slice('#json='.length));
       let name = 'shared';
       let data = payload;
+      let sharedComments = [];
       if (payload && typeof payload === 'object' && !Array.isArray(payload) && 'data' in payload && ('__sjson' in payload || '__txtjson_v1' in payload || '__easyjson_v1' in payload)) {
         name = payload.name || 'shared';
         data = payload.data;
+        if (Array.isArray(payload.comments)) sharedComments = payload.comments;
       }
-      initFreshFile(name, data, 'Opened from shared link');
+      initFreshFile(name, data, 'Opened from shared link', sharedComments);
       history.replaceState(null, '', window.location.pathname + window.location.search);
-      toast(`Loaded ${cleanName(name)}.json from link`);
+      toast(`Loaded ${cleanName(name)}.json` + (sharedComments.length ? ` with ${sharedComments.length} comment(s)` : ''));
       return true;
     } catch {
       toast('Could not load JSON from link.');
@@ -993,7 +1880,36 @@
     }
   }
 
-  // Events
+  async function updateShareLinkBox(autoCopy) {
+    const includeComments = state.comments.length > 0 && el.shareIncludeComments.checked;
+    const payload = { __sjson: 2, name: state.name, data: state.data };
+    if (includeComments) payload.comments = state.comments;
+    const encoded = await encodeShare(payload);
+    const url = window.location.href.split('#')[0] + '#json=' + encoded;
+    el.shareUrlBox.value = url;
+    el.shareHint.textContent = url.length > 8000
+      ? 'This file is large — some messaging apps may shorten very long links. Use Download if needed.'
+      : 'Anyone with this link gets a copy of the current version' + (includeComments ? ' and its comments.' : '.');
+    if (autoCopy) {
+      try {
+        await navigator.clipboard.writeText(url);
+        toast('Share link copied!');
+      } catch {
+        el.shareUrlBox.select();
+      }
+    }
+  }
+
+  // Document-level selectionchange for reliable mobile text highlighting
+  document.addEventListener('selectionchange', () => {
+    const active = document.activeElement;
+    if (active && active.classList && active.classList.contains('field-input') && active._pathKey) {
+      const reg = fieldRegistry.get(active._pathKey);
+      if (reg) updateSelectionButton(active, reg.selBtn, reg.path);
+    }
+  });
+
+  // Event Bindings
   el.openBtn.addEventListener('click', () => el.fileInput.click());
   el.fileInput.addEventListener('change', (e) => {
     openFile(e.target.files[0]);
@@ -1037,7 +1953,39 @@
   el.closeHistoryBtn.addEventListener('click', closeHistory);
   el.historyModal.addEventListener('click', (e) => { if (e.target === el.historyModal) closeHistory(); });
 
-  // Download
+  // Add/Edit Comment modal
+  const closeAddComment = () => {
+    pendingSelection = null;
+    el.addCommentModal.classList.remove('open');
+  };
+  el.closeAddCommentX.addEventListener('click', closeAddComment);
+  el.cancelAddCommentBtn.addEventListener('click', closeAddComment);
+  el.addCommentModal.addEventListener('click', (e) => { if (e.target === el.addCommentModal) closeAddComment(); });
+  el.saveCommentBtn.addEventListener('click', savePendingComment);
+  el.commentBodyInput.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+      e.preventDefault();
+      savePendingComment();
+    }
+  });
+
+  // Comments Overview modal
+  const closeComments = () => el.commentsModal.classList.remove('open');
+  el.commentsBtn.addEventListener('click', () => {
+    renderCommentsModalList();
+    el.commentsModal.classList.add('open');
+  });
+  el.closeCommentsX.addEventListener('click', closeComments);
+  el.closeCommentsBtn.addEventListener('click', closeComments);
+  el.commentsModal.addEventListener('click', (e) => { if (e.target === el.commentsModal) closeComments(); });
+  el.downloadCommentsBtn.addEventListener('click', downloadCommentsFile);
+  el.importCommentsBtn.addEventListener('click', () => el.commentsFileInput.click());
+  el.commentsFileInput.addEventListener('change', (e) => {
+    importCommentsFile(e.target.files[0]);
+    e.target.value = '';
+  });
+
+  // Download JSON (keeps JSON clean — no comments embedded)
   el.downloadBtn.addEventListener('click', () => {
     const blob = new Blob([JSON.stringify(state.data, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
@@ -1048,23 +1996,17 @@
     toast(`Downloaded ${a.download}`);
   });
 
-  // Share
+  // Share modal
   const closeShare = () => el.shareModal.classList.remove('open');
   el.shareBtn.addEventListener('click', async () => {
-    const encoded = await encodeShare({ __sjson: 1, name: state.name, data: state.data });
-    const url = window.location.href.split('#')[0] + '#json=' + encoded;
-    el.shareUrlBox.value = url;
-    el.shareHint.textContent = url.length > 8000
-      ? 'This file is large — some messaging apps may shorten very long links. Use Download if needed.'
-      : 'Anyone with this link gets a copy of the current version.';
+    const count = state.comments.length;
+    el.shareCommentsRow.classList.toggle('hidden', count === 0);
+    el.shareCommentsLabel.textContent = `Include comments (${count})`;
+    el.shareIncludeComments.checked = count > 0;
     el.shareModal.classList.add('open');
-    try {
-      await navigator.clipboard.writeText(url);
-      toast('Share link copied!');
-    } catch {
-      el.shareUrlBox.select();
-    }
+    await updateShareLinkBox(true);
   });
+  el.shareIncludeComments.addEventListener('change', () => updateShareLinkBox(false));
   el.closeShareX.addEventListener('click', closeShare);
   el.closeShareBtn.addEventListener('click', closeShare);
   el.shareModal.addEventListener('click', (e) => { if (e.target === el.shareModal) closeShare(); });
